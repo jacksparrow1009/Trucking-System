@@ -1,0 +1,169 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Loader2, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+interface ConfirmDeliveryPanelProps {
+  bookingId: string;
+  biltyNumber: string;
+  defaultReceiverName?: string;
+}
+
+function defaultKarachiDatetimeLocal(): string {
+  const now = new Date();
+  const fmt = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Karachi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  return fmt.format(now).replace(" ", "T");
+}
+
+export function ConfirmDeliveryPanel({
+  bookingId,
+  biltyNumber,
+  defaultReceiverName = "",
+}: ConfirmDeliveryPanelProps) {
+  const router = useRouter();
+  const [receiverName, setReceiverName] = useState(defaultReceiverName);
+  const [deliveredAtLocal, setDeliveredAtLocal] = useState(defaultKarachiDatetimeLocal);
+  const [notes, setNotes] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  async function handleConfirm(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+    try {
+      let receiptPhotoPath: string | null = null;
+      if (file) {
+        const fd = new FormData();
+        fd.append("booking_id", bookingId);
+        fd.append("file", file);
+        const uploadRes = await fetch("/api/deliveries/photo", {
+          method: "POST",
+          body: fd,
+        });
+        const uploadJson = await uploadRes.json();
+        if (!uploadRes.ok) {
+          setError(uploadJson.error ?? "Failed to upload receipt photo");
+          return;
+        }
+        receiptPhotoPath = uploadJson.path;
+      }
+
+      // Treat datetime-local input as Asia/Karachi (+05:00)
+      const isoDeliveredAt = `${deliveredAtLocal}:00+05:00`;
+
+      const res = await fetch("/api/deliveries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          booking_id: bookingId,
+          receiver_name: receiverName,
+          delivered_at: isoDeliveredAt,
+          receipt_photo_path: receiptPhotoPath,
+          notes,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error ?? "Failed to confirm delivery");
+        return;
+      }
+
+      setDone(true);
+      router.refresh();
+    } catch {
+      setError("Network error while confirming delivery. Please retry.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+        <CheckCircle2 className="h-4 w-4 shrink-0" />
+        Delivery confirmed for {biltyNumber}. Other bookings on this truck remain open.
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleConfirm} className="space-y-3 rounded-lg border bg-muted/20 p-4">
+      <p className="text-sm font-semibold">Confirm Delivery for {biltyNumber}</p>
+      {error && (
+        <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+          {error}
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label htmlFor={`rec-${bookingId}`}>Received By (Name) *</Label>
+          <Input
+            id={`rec-${bookingId}`}
+            required
+            placeholder="Name of person who received maal"
+            value={receiverName}
+            onChange={(e) => setReceiverName(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor={`time-${bookingId}`}>Delivery Time (Karachi) *</Label>
+          <Input
+            id={`time-${bookingId}`}
+            type="datetime-local"
+            required
+            value={deliveredAtLocal}
+            onChange={(e) => setDeliveredAtLocal(e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`photo-${bookingId}`}>Signed Receipt Photo / PDF (optional, private)</Label>
+        <div className="flex items-center gap-2">
+          <Input
+            id={`photo-${bookingId}`}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
+          <Upload className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`notes-${bookingId}`}>Delivery Notes (optional)</Label>
+        <Textarea
+          id={`notes-${bookingId}`}
+          rows={2}
+          placeholder="e.g. All 120 bags received in good condition"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
+      </div>
+      <Button type="submit" disabled={saving}>
+        {saving ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Confirming Delivery...
+          </>
+        ) : (
+          "Mark Delivered"
+        )}
+      </Button>
+    </form>
+  );
+}

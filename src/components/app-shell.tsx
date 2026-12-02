@@ -1,0 +1,206 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  BookOpen,
+  ClipboardList,
+  Home,
+  LogOut,
+  PlusCircle,
+  Settings,
+  Truck,
+  Wallet,
+  Banknote,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import type { OfficeLabels } from "@/lib/labels";
+import type { StaffRole } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+interface AppShellProps {
+  officeName: string;
+  addaLocation: string;
+  userName: string;
+  role: StaffRole;
+  labels: OfficeLabels;
+  offices: Array<{ id: string; name: string; role: StaffRole }>;
+  activeOfficeId: string;
+  children: React.ReactNode;
+}
+
+export function AppShell({
+  officeName,
+  addaLocation,
+  userName,
+  role,
+  labels,
+  offices,
+  activeOfficeId,
+  children,
+}: AppShellProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const navItems = [
+    { href: "/", label: "Munshi Desk", icon: Home },
+    { href: "/bilties", label: labels.bilties, icon: ClipboardList },
+    { href: "/trips", label: "Dispatch & Delivery", icon: Truck },
+    { href: "/khata", label: labels.partyKhata, icon: BookOpen },
+    { href: "/payments", label: "Payments", icon: Banknote },
+    { href: "/cashbook", label: labels.cashbook, icon: Wallet },
+    { href: "/settings", label: "Office & Staff", icon: Settings },
+  ];
+
+  async function handleSignOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  }
+
+  async function handleSwitchOffice(officeId: string) {
+    await fetch("/api/offices/switch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ office_id: officeId }),
+    });
+    router.refresh();
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-20 md:pb-0">
+      {/* Desktop Sidebar */}
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-card md:flex">
+        <div className="border-b p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-base font-bold text-foreground">{officeName}</span>
+            <Badge variant={role === "owner" ? "default" : "secondary"} className="shrink-0 capitalize">
+              {role}
+            </Badge>
+          </div>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">{addaLocation}</p>
+          {offices.length > 1 && (
+            <select
+              aria-label="Switch transport office"
+              value={activeOfficeId}
+              onChange={(e) => handleSwitchOffice(e.target.value)}
+              className="mt-2 h-8 w-full rounded border bg-background px-2 text-xs"
+            >
+              {offices.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name} ({o.role})
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {/* Easiest action to reach: New Bilty */}
+        <div className="p-3">
+          <Button asChild size="lg" className="w-full justify-center shadow-md">
+            <Link href="/bilties/new">
+              <PlusCircle className="h-5 w-5" />
+              New {labels.bilty}
+            </Link>
+          </Button>
+        </div>
+
+        <nav className="flex-1 space-y-1 px-3 py-1">
+          {navItems.map((item) => {
+            const active =
+              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                )}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t p-3">
+          <div className="mb-2 px-2">
+            <p className="truncate text-xs font-semibold text-foreground">{userName}</p>
+            <p className="text-[11px] text-muted-foreground">Asia/Karachi (PKR)</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleSignOut}
+            className="w-full justify-start text-muted-foreground hover:text-destructive"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </Button>
+        </div>
+      </aside>
+
+      {/* Mobile Top Bar */}
+      <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b bg-card px-4 py-3 md:hidden">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-foreground">{officeName}</p>
+          <p className="truncate text-[11px] text-muted-foreground">
+            {userName} · <span className="capitalize">{role}</span>
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button asChild size="sm">
+            <Link href="/bilties/new">
+              <PlusCircle className="h-4 w-4" />
+              New {labels.bilty}
+            </Link>
+          </Button>
+          <Button variant="ghost" size="icon" onClick={handleSignOut} aria-label="Sign out">
+            <LogOut className="h-4 w-4" />
+          </Button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="md:pl-64">
+        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8">{children}</div>
+      </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card py-1.5 md:hidden">
+        {[
+          { href: "/", label: "Desk", icon: Home },
+          { href: "/bilties", label: labels.bilties, icon: ClipboardList },
+          { href: "/trips", label: "Trips", icon: Truck },
+          { href: "/payments", label: "Pay", icon: Banknote },
+          { href: "/cashbook", label: "Cash", icon: Wallet },
+        ].map((item) => {
+          const active =
+            item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium",
+                active ? "text-primary" : "text-muted-foreground"
+              )}
+            >
+              <Icon className="h-5 w-5" />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

@@ -1,0 +1,135 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { formatDateKarachi, formatPkr, parsePkrToPaisa } from "@/lib/format";
+
+export function CashbookCloseForm({
+  closingDate,
+  expectedClosingPaisa,
+}: {
+  closingDate: string;
+  expectedClosingPaisa: number;
+}) {
+  const router = useRouter();
+  const [actualCount, setActualCount] = useState("");
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  let parsedActual: number | null = null;
+  if (actualCount.trim()) {
+    try {
+      parsedActual = parsePkrToPaisa(actualCount);
+    } catch {
+      parsedActual = null;
+    }
+  }
+  const diff = parsedActual !== null ? parsedActual - expectedClosingPaisa : null;
+
+  async function handleClose(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (parsedActual === null) {
+      setError("Enter the actual cash counted in the drawer.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch("/api/cashbook/close", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          closing_date: closingDate,
+          actual_count_paisa: actualCount.trim(),
+          notes,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error ?? "Failed to close cashbook");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Network error while closing cashbook. Please retry.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleClose} className="space-y-4">
+      {error && (
+        <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {error}
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="actualCount">Actual Cash Counted in Drawer (PKR) *</Label>
+          <Input
+            id="actualCount"
+            type="text"
+            inputMode="decimal"
+            required
+            placeholder="Count notes & coins in drawer"
+            className="tabular-nums text-base font-bold"
+            value={actualCount}
+            onChange={(e) => setActualCount(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col justify-center rounded-md border bg-muted/30 px-4 py-2">
+          <span className="text-xs text-muted-foreground">Difference (Actual − Expected)</span>
+          {diff === null ? (
+            <span className="text-sm text-muted-foreground">Enter count to see variance</span>
+          ) : diff === 0 ? (
+            <span className="tabular-nums text-lg font-bold text-emerald-700">
+              Rs 0 (Exact Match)
+            </span>
+          ) : (
+            <span
+              className={`tabular-nums text-lg font-bold ${
+                diff < 0 ? "text-destructive" : "text-amber-700"
+              }`}
+            >
+              {formatPkr(diff, { showSign: true })} ({diff < 0 ? "Shortage" : "Excess"})
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="closingNotes">Closing Notes (explain any difference)</Label>
+        <Textarea
+          id="closingNotes"
+          rows={2}
+          placeholder="e.g. Drawer counted with Haji sahib"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
+      </div>
+
+      <Button type="submit" size="lg" disabled={saving}>
+        {saving ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Closing Cashbook...
+          </>
+        ) : (
+          <>
+            <CheckCircle2 className="h-4 w-4" />
+            Close Cashbook for {formatDateKarachi(closingDate)}
+          </>
+        )}
+      </Button>
+    </form>
+  );
+}
