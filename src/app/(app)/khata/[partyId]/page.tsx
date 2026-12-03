@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Banknote } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
-import { formatDateKarachi, formatPkr } from "@/lib/format";
+import { requireOrganizationContext } from "@/lib/org-context";
+import { formatDateKarachi, formatPkr, todayKarachiDate } from "@/lib/format";
+import { WhatsAppShareButton } from "@/components/whatsapp-share-button";
+import { buildKhataWhatsAppMessage } from "@/lib/whatsapp";
 import {
   computeBiltyBalance,
   computePartyKhata,
@@ -31,14 +33,14 @@ export default async function PartyStatementPage({
   params: Promise<{ partyId: string }>;
 }) {
   const { partyId } = await params;
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
 
   const { data: partyData } = await supabase
     .from("parties")
     .select("*")
-    .eq("office_id", officeId)
+    .eq("organization_id", orgId)
     .eq("id", partyId)
     .single();
 
@@ -54,11 +56,11 @@ export default async function PartyStatementPage({
     { data: paymentsData },
     { data: allocationsData },
   ] = await Promise.all([
-    supabase.from("bookings").select("*").eq("office_id", officeId).eq("payer_party_id", party.id),
-    supabase.from("trips").select("*").eq("office_id", officeId),
-    supabase.from("trip_bookings").select("*").eq("office_id", officeId).eq("is_active", true),
-    supabase.from("payments").select("*").eq("office_id", officeId).eq("party_id", party.id),
-    supabase.from("payment_allocations").select("*").eq("office_id", officeId),
+    supabase.from("bookings").select("*").eq("organization_id", orgId).eq("payer_party_id", party.id),
+    supabase.from("trips").select("*").eq("organization_id", orgId),
+    supabase.from("trip_bookings").select("*").eq("organization_id", orgId).eq("is_active", true),
+    supabase.from("payments").select("*").eq("organization_id", orgId).eq("party_id", party.id),
+    supabase.from("payment_allocations").select("*").eq("organization_id", orgId),
   ]);
 
   const bookings = (bookingsData ?? []) as Booking[];
@@ -128,6 +130,19 @@ export default async function PartyStatementPage({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <WhatsAppShareButton
+            phone={party.phone}
+            label="WhatsApp Khata Summary"
+            message={buildKhataWhatsAppMessage({
+              organizationName: ctx.organization.name,
+              organizationPhone: ctx.organization.phone,
+              partyName: party.name,
+              asOfDate: todayKarachiDate(),
+              totalBilledPaisa: khata.totalBilledPaisa,
+              totalReceivedPaisa: khata.totalReceivedPaisa,
+              balanceDuePaisa: khata.balanceDuePaisa,
+            })}
+          />
           <Button asChild>
             <Link href={`/payments/new?purpose=customer_freight&party_id=${party.id}`}>
               <Banknote className="h-4 w-4" />
@@ -192,7 +207,7 @@ export default async function PartyStatementPage({
             <div>
               <CardTitle>Customer Freight {ctx.labels.partyKhata} Statement</CardTitle>
               <CardDescription>
-                Dated entries with exact running balance (positive = party owes office).
+                Dated entries with exact running balance (positive = party owes organization).
               </CardDescription>
             </div>
             <div className="tabular-nums text-right">
@@ -259,7 +274,7 @@ export default async function PartyStatementPage({
             <div>
               <CardTitle>{ctx.labels.truckOwnerDues} Statement</CardTitle>
               <CardDescription>
-                Separate payable ledger for hired trucks (positive = office owes truck owner).
+                Separate payable ledger for hired trucks (positive = organization owes truck owner).
               </CardDescription>
             </div>
             <div className="tabular-nums text-right">

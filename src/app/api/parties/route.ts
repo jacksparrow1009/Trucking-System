@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getApiOfficeContext } from "@/lib/office-context";
-import { createPartySchema } from "@/lib/validation";
+import { getApiOrganizationContext } from "@/lib/org-context";
+import { createPartySchema, updatePartySchema } from "@/lib/validation";
 
 export async function GET() {
-  const auth = await getApiOfficeContext();
+  const auth = await getApiOrganizationContext();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -11,7 +11,7 @@ export async function GET() {
   const { data, error } = await auth.supabase
     .from("parties")
     .select("*")
-    .eq("office_id", auth.ctx.office.id)
+    .eq("organization_id", auth.ctx.organization.id)
     .eq("is_active", true)
     .order("name", { ascending: true });
 
@@ -23,7 +23,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await getApiOfficeContext();
+  const auth = await getApiOrganizationContext();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   const { data, error } = await auth.supabase
     .from("parties")
     .insert({
-      office_id: auth.ctx.office.id,
+      organization_id: auth.ctx.organization.id,
       name: v.name,
       party_type: v.party_type,
       phone: v.phone || null,
@@ -58,4 +58,42 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ party: data }, { status: 201 });
+}
+
+export async function PATCH(request: Request) {
+  const auth = await getApiOrganizationContext();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const body = await request.json().catch(() => null);
+  const parsed = updatePartySchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid party update" },
+      { status: 400 }
+    );
+  }
+
+  const v = parsed.data;
+  const { data, error } = await auth.supabase
+    .from("parties")
+    .update({
+      name: v.name,
+      party_type: v.party_type,
+      phone: v.phone || null,
+      city: v.city || null,
+      address: v.address || null,
+      notes: v.notes || null,
+    })
+    .eq("id", v.id)
+    .eq("organization_id", auth.ctx.organization.id)
+    .select("*")
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+
+  return NextResponse.json({ party: data });
 }

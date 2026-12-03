@@ -2,13 +2,16 @@
  * End-to-end seed & live Supabase acceptance verification script.
  *
  * Usage:
- *   npm run seed                # Seeds Office A (complete Checkpoint 2) + Office B + runs live RLS & idempotency checks
- *   npm run seed -- --stage1    # Seeds Office A paused at Checkpoint 1 (so you can demo the Rs 70,000 bank transfer live in the UI)
+ *   npm run seed                # Seeds Organization A (complete Checkpoint 2) + Organization B + runs live RLS & idempotency checks
+ *   npm run seed -- --stage1    # Seeds Organization A paused at Checkpoint 1 (so you can demo the Rs 70,000 bank transfer live in the UI)
  *
- * Requires NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY in .env.local
+ * Requires NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or ANON_KEY),
+ * and SUPABASE_SECRET_KEY (or SERVICE_ROLE_KEY) in .env.local
  */
 
-import "dotenv/config";
+import dotenv from "dotenv";
+dotenv.config({ path: ".env.local" });
+dotenv.config();
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -17,17 +20,36 @@ import {
   computePartyKhata,
   computeTruckOwnerDues,
 } from "../src/lib/ledger/engine";
-import type { Booking, CashbookClosing, Payment, PaymentAllocation, Trip, TripBooking } from "../src/lib/types";
+import { getSupabaseEnv, getSupabaseSecretKey } from "../src/lib/supabase/env";
+import type {
+  Booking,
+  CashbookClosing,
+  Payment,
+  PaymentAllocation,
+  Trip,
+  TripBooking,
+} from "../src/lib/types";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const { url: SUPABASE_URL, anonKey: ANON_KEY } = getSupabaseEnv();
+const SERVICE_KEY = getSupabaseSecretKey();
 
 if (!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY) {
+  const missing: string[] = [];
+  if (!SUPABASE_URL) missing.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!ANON_KEY)
+    missing.push("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY)");
+  if (!SERVICE_KEY) missing.push("SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY)");
+  console.error("Missing or still using a placeholder in .env.local:", missing.join(", "));
   console.error(
-    "Missing NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, or SUPABASE_SERVICE_ROLE_KEY."
+    "Update .env.local with real keys from Supabase Dashboard -> Project Settings -> API Keys."
   );
-  console.error("Copy .env.example to .env.local, configure Supabase (hosted or local), and retry.");
+  process.exit(1);
+}
+
+if (SERVICE_KEY.startsWith("sb_publishable_")) {
+  console.error(
+    "SUPABASE_SECRET_KEY / SUPABASE_SERVICE_ROLE_KEY is set to a publishable key (sb_publishable_...). Use a Secret key (sb_secret_...) or Legacy service_role JWT (eyJ...) instead."
+  );
   process.exit(1);
 }
 
@@ -70,27 +92,30 @@ async function signInAs(email: string) {
 }
 
 async function main() {
-  console.log("1. Creating/verifying demo users for Office A and Office B...");
-  const ownerAId = await ensureUser(USERS.ownerA.email, USERS.ownerA.name);
+  console.log("1. Creating/verifying demo users for Organization A and Organization B...");
+  await ensureUser(USERS.ownerA.email, USERS.ownerA.name);
   const clerkAId = await ensureUser(USERS.clerkA.email, USERS.clerkA.name);
-  const ownerBId = await ensureUser(USERS.ownerB.email, USERS.ownerB.name);
+  await ensureUser(USERS.ownerB.email, USERS.ownerB.name);
   const clerkBId = await ensureUser(USERS.clerkB.email, USERS.clerkB.name);
 
-  console.log("2. Resetting demo offices for clean acceptance run...");
-  const { data: existingOffices } = await admin
-    .from("offices")
+  console.log("2. Resetting demo organizations for clean acceptance run...");
+  const { data: existingOrgs } = await admin
+    .from("organizations")
     .select("id")
     .in("name", ["Sindh Star Goods Transport", "Balochistan Express Cargo"]);
-  if (existingOffices && existingOffices.length > 0) {
+  if (existingOrgs && existingOrgs.length > 0) {
     await admin
-      .from("offices")
+      .from("organizations")
       .delete()
-      .in("id", existingOffices.map((o) => o.id));
+      .in(
+        "id",
+        existingOrgs.map((o) => o.id)
+      );
   }
 
-  // Create Office A as Owner A via real RPC
+  // Create Organization A as Owner A via real RPC
   const ownerAClient = await signInAs(USERS.ownerA.email);
-  const { data: officeA, error: errOA } = await ownerAClient.rpc("create_office_with_owner", {
+  const { data: orgA, error: errOA } = await ownerAClient.rpc("create_organization_with_owner", {
     p_name: "Sindh Star Goods Transport",
     p_adda_location: "Maripur Truck Adda, Karachi",
     p_phone: "0300-2100456",
@@ -99,11 +124,11 @@ async function main() {
     p_initial_opening_cash_paisa: 0,
     p_owner_name: USERS.ownerA.name,
   });
-  if (errOA || !officeA) throw new Error(`Office A creation failed: ${errOA?.message}`);
+  if (errOA || !orgA) throw new Error(`Organization A creation failed: ${errOA?.message}`);
 
-  // Add Clerk A to Office A
-  await admin.from("office_memberships").insert({
-    office_id: officeA.id,
+  // Add Clerk A to Organization A
+  await admin.from("organization_memberships").insert({
+    organization_id: orgA.id,
     user_id: clerkAId,
     full_name: USERS.clerkA.name,
     email: USERS.clerkA.email,
@@ -111,9 +136,9 @@ async function main() {
     status: "active",
   });
 
-  // Create Office B as Owner B
+  // Create Organization B as Owner B
   const ownerBClient = await signInAs(USERS.ownerB.email);
-  const { data: officeB, error: errOB } = await ownerBClient.rpc("create_office_with_owner", {
+  const { data: orgB, error: errOB } = await ownerBClient.rpc("create_organization_with_owner", {
     p_name: "Balochistan Express Cargo",
     p_adda_location: "Maripur Truck Adda, Karachi",
     p_phone: "0321-8899001",
@@ -121,10 +146,10 @@ async function main() {
     p_initial_opening_cash_paisa: 0,
     p_owner_name: USERS.ownerB.name,
   });
-  if (errOB || !officeB) throw new Error(`Office B creation failed: ${errOB?.message}`);
+  if (errOB || !orgB) throw new Error(`Organization B creation failed: ${errOB?.message}`);
 
-  await admin.from("office_memberships").insert({
-    office_id: officeB.id,
+  await admin.from("organization_memberships").insert({
+    organization_id: orgB.id,
     user_id: clerkBId,
     full_name: USERS.clerkB.name,
     email: USERS.clerkB.email,
@@ -132,18 +157,46 @@ async function main() {
     status: "active",
   });
 
-  // Execute the acceptance scenario as Clerk A (proving clerk permissions work end-to-end)
-  console.log("3. Running Acceptance Scenario as Office A Clerk...");
+  // Execute the acceptance scenario as Clerk A
+  console.log("3. Running Acceptance Scenario as Organization A Clerk...");
   const clerkAClient = await signInAs(USERS.clerkA.email);
   const scenarioDate = "2026-12-02";
 
   const { data: parties, error: partyErr } = await clerkAClient
     .from("parties")
     .insert([
-      { office_id: officeA.id, name: "Al-Falah Trading Co.", party_type: "customer", city: "Karachi", phone: "0300-5551100", created_by: clerkAId },
-      { office_id: officeA.id, name: "Multan Agro Traders", party_type: "customer", city: "Multan", phone: "0301-6662200", created_by: clerkAId },
-      { office_id: officeA.id, name: "Lahore Hardware Mart", party_type: "customer", city: "Lahore", phone: "0322-7773300", created_by: clerkAId },
-      { office_id: officeA.id, name: "Malik Rashid Transport", party_type: "truck_owner", city: "Karachi", phone: "0333-8884400", created_by: clerkAId },
+      {
+        organization_id: orgA.id,
+        name: "Al-Falah Trading Co.",
+        party_type: "customer",
+        city: "Karachi",
+        phone: "0300-5551100",
+        created_by: clerkAId,
+      },
+      {
+        organization_id: orgA.id,
+        name: "Multan Agro Traders",
+        party_type: "customer",
+        city: "Multan",
+        phone: "0301-6662200",
+        created_by: clerkAId,
+      },
+      {
+        organization_id: orgA.id,
+        name: "Lahore Hardware Mart",
+        party_type: "customer",
+        city: "Lahore",
+        phone: "0322-7773300",
+        created_by: clerkAId,
+      },
+      {
+        organization_id: orgA.id,
+        name: "Malik Rashid Transport",
+        party_type: "truck_owner",
+        city: "Karachi",
+        phone: "0333-8884400",
+        created_by: clerkAId,
+      },
     ])
     .select("*");
   if (partyErr || !parties) throw new Error(`Party insert failed: ${partyErr?.message}`);
@@ -153,9 +206,24 @@ async function main() {
   const lahoreRec = parties.find((p) => p.name === "Lahore Hardware Mart")!;
   const truckOwner = parties.find((p) => p.name === "Malik Rashid Transport")!;
 
+  // Also register saved Gaari TKR-842
+  const { data: truckRow } = await clerkAClient
+    .from("trucks")
+    .insert({
+      organization_id: orgA.id,
+      registration_no: "TKR-842",
+      ownership_type: "hired",
+      owner_party_id: truckOwner.id,
+      vehicle_type: "10-Wheeler",
+      default_driver_name: "Ustad Akram Baloch",
+      default_driver_phone: "0302-4455667",
+    })
+    .select("*")
+    .single();
+
   // Book Bilty A (Rs 60,000 -> Multan) and Bilty B (Rs 40,000 -> Lahore)
   const { data: resA, error: errA } = await clerkAClient.rpc("create_bilty_atomic", {
-    p_office_id: officeA.id,
+    p_organization_id: orgA.id,
     p_idempotency_key: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
     p_booking_date: scenarioDate,
     p_sender_party_id: customer.id,
@@ -175,7 +243,7 @@ async function main() {
   const biltyA = resA.booking as Booking;
 
   const { data: resB, error: errB } = await clerkAClient.rpc("create_bilty_atomic", {
-    p_office_id: officeA.id,
+    p_organization_id: orgA.id,
     p_idempotency_key: "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
     p_booking_date: scenarioDate,
     p_sender_party_id: customer.id,
@@ -196,11 +264,11 @@ async function main() {
 
   // Dispatch hired truck TKR-842 with Rs 75,000 hire carrying both bilties
   const { data: tripRes, error: tripErr } = await clerkAClient.rpc("dispatch_trip_atomic", {
-    p_office_id: officeA.id,
+    p_organization_id: orgA.id,
     p_idempotency_key: "aaaaaaaa-aaaa-4aaa-8aaa-000000000003",
     p_trip_date: scenarioDate,
     p_arrangement: "hired",
-    p_truck_id: null,
+    p_truck_id: truckRow?.id ?? null,
     p_truck_number: "TKR-842",
     p_driver_name: "Ustad Akram Baloch",
     p_driver_phone: "0302-4455667",
@@ -223,7 +291,7 @@ async function main() {
   // Receive Rs 30,000 cash from customer applied to Bilty A
   const cashReceiptKey = "aaaaaaaa-aaaa-4aaa-8aaa-000000000004";
   const { error: pay1Err } = await clerkAClient.rpc("record_payment_atomic", {
-    p_office_id: officeA.id,
+    p_organization_id: orgA.id,
     p_idempotency_key: cashReceiptKey,
     p_payment_date: scenarioDate,
     p_direction: "receipt",
@@ -240,7 +308,7 @@ async function main() {
 
   // Verify idempotent retry leaves balances unchanged!
   const { data: retryRes, error: retryErr } = await clerkAClient.rpc("record_payment_atomic", {
-    p_office_id: officeA.id,
+    p_organization_id: orgA.id,
     p_idempotency_key: cashReceiptKey,
     p_payment_date: scenarioDate,
     p_direction: "receipt",
@@ -258,7 +326,7 @@ async function main() {
 
   // Pay Rs 20,000 cash to truck owner
   const { error: pay2Err } = await clerkAClient.rpc("record_payment_atomic", {
-    p_office_id: officeA.id,
+    p_organization_id: orgA.id,
     p_idempotency_key: "aaaaaaaa-aaaa-4aaa-8aaa-000000000005",
     p_payment_date: scenarioDate,
     p_direction: "payout",
@@ -278,14 +346,14 @@ async function main() {
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
     "base64"
   );
-  const photoPath = `${officeA.id}/${biltyA.id}/receipt-proof.png`;
+  const photoPath = `${orgA.id}/${biltyA.id}/receipt-proof.png`;
   const { error: upErr } = await clerkAClient.storage
     .from("delivery-proofs")
     .upload(photoPath, tinyPng, { contentType: "image/png", upsert: true });
   if (upErr) throw new Error(`Delivery photo upload failed: ${upErr.message}`);
 
   const { error: delErr } = await clerkAClient.rpc("confirm_delivery_atomic", {
-    p_office_id: officeA.id,
+    p_organization_id: orgA.id,
     p_booking_id: biltyA.id,
     p_receiver_name: "Muhammad Saleem (Multan Agro)",
     p_delivered_at: "2026-12-02T14:30:00+05:00",
@@ -294,15 +362,14 @@ async function main() {
   });
   if (delErr) throw new Error(`Delivery confirmation failed: ${delErr.message}`);
 
-  // Assert Checkpoint 1 balances
-  async function loadOfficeState() {
+  async function loadOrgState() {
     const [b, t, tb, p, a, c] = await Promise.all([
-      clerkAClient.from("bookings").select("*").eq("office_id", officeA.id),
-      clerkAClient.from("trips").select("*").eq("office_id", officeA.id),
-      clerkAClient.from("trip_bookings").select("*").eq("office_id", officeA.id),
-      clerkAClient.from("payments").select("*").eq("office_id", officeA.id),
-      clerkAClient.from("payment_allocations").select("*").eq("office_id", officeA.id),
-      clerkAClient.from("cashbook_closings").select("*").eq("office_id", officeA.id),
+      clerkAClient.from("bookings").select("*").eq("organization_id", orgA.id),
+      clerkAClient.from("trips").select("*").eq("organization_id", orgA.id),
+      clerkAClient.from("trip_bookings").select("*").eq("organization_id", orgA.id),
+      clerkAClient.from("payments").select("*").eq("organization_id", orgA.id),
+      clerkAClient.from("payment_allocations").select("*").eq("organization_id", orgA.id),
+      clerkAClient.from("cashbook_closings").select("*").eq("organization_id", orgA.id),
     ]);
     return {
       bookings: (b.data ?? []) as Booking[],
@@ -314,9 +381,13 @@ async function main() {
     };
   }
 
-  const cp1 = await loadOfficeState();
+  const cp1 = await loadOrgState();
   const khata1 = computePartyKhata({ partyId: customer.id, ...cp1 });
-  const owner1 = computeTruckOwnerDues({ truckOwnerPartyId: truckOwner.id, trips: cp1.trips, payments: cp1.payments });
+  const owner1 = computeTruckOwnerDues({
+    truckOwnerPartyId: truckOwner.id,
+    trips: cp1.trips,
+    payments: cp1.payments,
+  });
   const cash1 = computeDailyCashbook({
     targetDate: scenarioDate,
     initialOpeningCashPaisa: 0,
@@ -330,9 +401,8 @@ async function main() {
   console.log("   Checkpoint 1 verified: Customer owes Rs 70,000 | Truck Owner due Rs 55,000 | Cash Rs 10,000");
 
   if (!pauseAtCheckpoint1) {
-    // Checkpoint 2: Receive Rs 70,000 bank transfer; allocate Rs 30,000 to A and Rs 40,000 to B
     const { error: bankErr } = await clerkAClient.rpc("record_payment_atomic", {
-      p_office_id: officeA.id,
+      p_organization_id: orgA.id,
       p_idempotency_key: "aaaaaaaa-aaaa-4aaa-8aaa-000000000006",
       p_payment_date: scenarioDate,
       p_direction: "receipt",
@@ -350,7 +420,7 @@ async function main() {
     });
     if (bankErr) throw new Error(`Bank transfer failed: ${bankErr.message}`);
 
-    const cp2 = await loadOfficeState();
+    const cp2 = await loadOrgState();
     const khata2 = computePartyKhata({ partyId: customer.id, ...cp2 });
     const cash2 = computeDailyCashbook({
       targetDate: scenarioDate,
@@ -369,33 +439,36 @@ async function main() {
     console.log("   Checkpoint 2 verified: Both bilties paid | Bilty B still in_transit | Cash remains Rs 10,000");
   }
 
-  // Verify Office B Clerk Isolation (cannot read/modify Office A bilties or access delivery photo)
-  console.log("4. Verifying Office B Clerk cross-office RLS & Storage isolation...");
+  // Verify Organization B Clerk Isolation
+  console.log("4. Verifying Organization B Clerk cross-organization RLS & Storage isolation...");
   const clerkBClient = await signInAs(USERS.clerkB.email);
   const { data: leakedBilties } = await clerkBClient
     .from("bookings")
     .select("*")
     .in("id", [biltyA.id, biltyB.id]);
-  assert.equal(leakedBilties?.length ?? 0, 0, "Office B clerk must NOT read Office A bilties");
+  assert.equal(leakedBilties?.length ?? 0, 0, "Organization B clerk must NOT read Org A bilties");
 
   const { data: updatedLeaked } = await clerkBClient
     .from("bookings")
     .update({ destination: "Hacked" })
     .eq("id", biltyA.id)
     .select("*");
-  assert.equal(updatedLeaked?.length ?? 0, 0, "Office B clerk must NOT modify Office A bilty");
+  assert.equal(updatedLeaked?.length ?? 0, 0, "Organization B clerk must NOT modify Org A bilty");
 
   const { data: signedLeak, error: storageErr } = await clerkBClient.storage
     .from("delivery-proofs")
     .createSignedUrl(photoPath, 60);
-  assert.ok(storageErr || !signedLeak?.signedUrl, "Office B clerk must NOT access Office A delivery photo");
+  assert.ok(
+    storageErr || !signedLeak?.signedUrl,
+    "Organization B clerk must NOT access Org A delivery photo"
+  );
 
-  console.log("   Isolation verified: Office B clerk blocked from Office A bilties & delivery photo!");
+  console.log("   Isolation verified: Organization B clerk blocked from Org A bilties & delivery photo!");
   console.log("\nDemo credentials (Password: DemoPassword123!):");
-  console.log(`  Office A Owner : ${USERS.ownerA.email}`);
-  console.log(`  Office A Clerk : ${USERS.clerkA.email}`);
-  console.log(`  Office B Owner : ${USERS.ownerB.email}`);
-  console.log(`  Office B Clerk : ${USERS.clerkB.email}`);
+  console.log(`  Org A Owner : ${USERS.ownerA.email}`);
+  console.log(`  Org A Clerk : ${USERS.clerkA.email}`);
+  console.log(`  Org B Owner : ${USERS.ownerB.email}`);
+  console.log(`  Org B Clerk : ${USERS.clerkB.email}`);
 }
 
 main().catch((err) => {

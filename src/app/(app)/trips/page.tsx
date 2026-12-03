@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { formatDateKarachi, formatPkr } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,21 +11,21 @@ import type { Booking, Party, Trip, TripBooking } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 export default async function TripsListPage() {
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
 
   const [{ data: tripsData }, { data: tbData }, { data: bookingsData }, { data: partiesData }] =
     await Promise.all([
       supabase
         .from("trips")
         .select("*")
-        .eq("office_id", officeId)
+        .eq("organization_id", orgId)
         .order("trip_date", { ascending: false })
         .order("created_at", { ascending: false }),
-      supabase.from("trip_bookings").select("*").eq("office_id", officeId).eq("is_active", true),
-      supabase.from("bookings").select("*").eq("office_id", officeId),
-      supabase.from("parties").select("*").eq("office_id", officeId),
+      supabase.from("trip_bookings").select("*").eq("organization_id", orgId).eq("is_active", true),
+      supabase.from("bookings").select("*").eq("organization_id", orgId),
+      supabase.from("parties").select("*").eq("organization_id", orgId),
     ]);
 
   const trips = (tripsData ?? []) as Trip[];

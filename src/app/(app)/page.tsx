@@ -10,7 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { formatDateKarachi, formatPkr, todayKarachiDate } from "@/lib/format";
 import {
   computeBiltyBalance,
@@ -35,9 +35,9 @@ import type {
 export const dynamic = "force-dynamic";
 
 export default async function MunshiDeskPage() {
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
   const today = todayKarachiDate();
 
   const [
@@ -49,22 +49,22 @@ export default async function MunshiDeskPage() {
     { data: allocationsData },
     { data: closingsData },
   ] = await Promise.all([
-    supabase.from("parties").select("*").eq("office_id", officeId).order("name"),
+    supabase.from("parties").select("*").eq("organization_id", orgId).order("name"),
     supabase
       .from("bookings")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .order("booking_date", { ascending: false })
       .order("created_at", { ascending: false }),
     supabase
       .from("trips")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .order("trip_date", { ascending: false }),
-    supabase.from("trip_bookings").select("*").eq("office_id", officeId).eq("is_active", true),
-    supabase.from("payments").select("*").eq("office_id", officeId),
-    supabase.from("payment_allocations").select("*").eq("office_id", officeId),
-    supabase.from("cashbook_closings").select("*").eq("office_id", officeId),
+    supabase.from("trip_bookings").select("*").eq("organization_id", orgId).eq("is_active", true),
+    supabase.from("payments").select("*").eq("organization_id", orgId),
+    supabase.from("payment_allocations").select("*").eq("organization_id", orgId),
+    supabase.from("cashbook_closings").select("*").eq("organization_id", orgId),
   ]);
 
   const parties = (partiesData ?? []) as Party[];
@@ -121,7 +121,7 @@ export default async function MunshiDeskPage() {
   // Q3: Today's Cashbook
   const cashbook = computeDailyCashbook({
     targetDate: today,
-    initialOpeningCashPaisa: ctx.office.initial_opening_cash_paisa,
+    initialOpeningCashPaisa: ctx.organization.initial_opening_cash_paisa,
     payments,
     closings,
   });
@@ -137,7 +137,7 @@ export default async function MunshiDeskPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Munshi Desk</h1>
           <p className="text-sm text-muted-foreground">
-            {ctx.office.name} · Today: {formatDateKarachi(today)} (Karachi)
+            {ctx.organization.name} · Today: {formatDateKarachi(today)} (Karachi)
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

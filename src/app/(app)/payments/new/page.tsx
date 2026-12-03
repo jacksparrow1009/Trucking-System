@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { computeBiltyBalance, getCommissionOnlyBookingIds } from "@/lib/ledger/engine";
 import { NewPaymentForm, type AllocatableBilty } from "@/components/new-payment-form";
 import type {
@@ -23,10 +23,10 @@ export default async function NewPaymentPage({
     booking_id?: string;
   }>;
 }) {
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const params = await searchParams;
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
 
   const [
     { data: partiesData },
@@ -35,21 +35,30 @@ export default async function NewPaymentPage({
     { data: bookingsData },
     { data: allocationsData },
   ] = await Promise.all([
-    supabase.from("parties").select("*").eq("office_id", officeId).eq("is_active", true).order("name"),
+    supabase
+      .from("parties")
+      .select("*")
+      .eq("organization_id", orgId)
+      .eq("is_active", true)
+      .order("name"),
     supabase
       .from("trips")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .neq("status", "cancelled")
       .order("trip_date", { ascending: false }),
-    supabase.from("trip_bookings").select("*").eq("office_id", officeId).eq("is_active", true),
+    supabase.from("trip_bookings").select("*").eq("organization_id", orgId).eq("is_active", true),
     supabase
       .from("bookings")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .neq("delivery_status", "cancelled")
       .order("booking_date", { ascending: true }),
-    supabase.from("payment_allocations").select("*").eq("office_id", officeId).eq("is_reversed", false),
+    supabase
+      .from("payment_allocations")
+      .select("*")
+      .eq("organization_id", orgId)
+      .eq("is_reversed", false),
   ]);
 
   const trips = (tripsData ?? []) as Trip[];

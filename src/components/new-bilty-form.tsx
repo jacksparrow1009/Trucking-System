@@ -10,14 +10,15 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { QuickAddPartyDialog } from "@/components/quick-add-party-dialog";
+import { PartyCombobox } from "@/components/party-combobox";
 import { formatDateKarachi, formatPkr, todayKarachiDate } from "@/lib/format";
 import { generateIdempotencyKey } from "@/lib/utils";
-import type { OfficeLabels } from "@/lib/labels";
+import type { OrganizationLabels } from "@/lib/labels";
 import type { Booking, Party, PayerRole } from "@/lib/types";
 
 interface NewBiltyFormProps {
   initialParties: Party[];
-  labels: OfficeLabels;
+  labels: OrganizationLabels;
 }
 
 export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
@@ -211,23 +212,17 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
                 onPartyCreated={(p) => handlePartyAdded(p, "sender")}
               />
             </div>
-            <Select
+            <PartyCombobox
               id="sender"
               required
+              parties={parties}
               value={senderPartyId}
-              onChange={(e) => {
-                setSenderPartyId(e.target.value);
-                const found = parties.find((p) => p.id === e.target.value);
+              placeholder="Type sender name, city, or phone..."
+              onChange={(id, found) => {
+                setSenderPartyId(id);
                 if (found?.phone) setSenderPhone(found.phone);
               }}
-            >
-              <option value="">Select sender party...</option>
-              {parties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} {p.city ? `(${p.city})` : ""}
-                </option>
-              ))}
-            </Select>
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -239,24 +234,18 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
                 onPartyCreated={(p) => handlePartyAdded(p, "receiver")}
               />
             </div>
-            <Select
+            <PartyCombobox
               id="receiver"
               required
+              parties={parties}
               value={receiverPartyId}
-              onChange={(e) => {
-                setReceiverPartyId(e.target.value);
-                const found = parties.find((p) => p.id === e.target.value);
+              placeholder="Type receiver name, city, or phone..."
+              onChange={(id, found) => {
+                setReceiverPartyId(id);
                 if (found?.phone) setReceiverPhone(found.phone);
                 if (found?.city && !destination) setDestination(found.city);
               }}
-            >
-              <option value="">Select receiver party...</option>
-              {parties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} {p.city ? `(${p.city})` : ""}
-                </option>
-              ))}
-            </Select>
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -302,19 +291,14 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
                   onPartyCreated={(p) => handlePartyAdded(p, "payer")}
                 />
               </div>
-              <Select
+              <PartyCombobox
                 id="otherPayer"
                 required
+                parties={parties}
                 value={otherPayerId}
-                onChange={(e) => setOtherPayerId(e.target.value)}
-              >
-                <option value="">Select account customer...</option>
-                {parties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} {p.city ? `(${p.city})` : ""}
-                  </option>
-                ))}
-              </Select>
+                placeholder="Type account customer name..."
+                onChange={(id) => setOtherPayerId(id)}
+              />
             </div>
           )}
         </CardContent>

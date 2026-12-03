@@ -44,10 +44,12 @@ cp .env.example .env.local
 #### Option A — Hosted Supabase Project
 1. Create a new project at [supabase.com](https://supabase.com).
 2. Copy the Project URL, `anon` public key, and `service_role` key into `.env.local` (keep `SUPABASE_SERVICE_ROLE_KEY` server-side only).
-3. Apply the three SQL migrations in `supabase/migrations/` in order:
+3. Apply the SQL migrations in `supabase/migrations/` in order:
    - `20261202000100_core_schema.sql`
    - `20261202000200_rls_and_storage.sql`
    - `20261202000300_atomic_rpcs.sql`
+   - `20261203000100_phase2_ops_and_audit.sql`
+   - `20261204000100_rename_office_to_organization.sql`
    (Using `npx supabase db push` or by pasting them into the Supabase SQL Editor.)
 
 #### Option B — Local Supabase (requires Docker Desktop)

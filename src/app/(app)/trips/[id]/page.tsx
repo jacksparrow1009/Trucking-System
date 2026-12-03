@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Banknote, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Banknote, CheckCircle2, Printer } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { formatDateKarachi, formatDateTimeKarachi, formatPkr } from "@/lib/format";
 import {
   computeBiltyBalance,
@@ -20,6 +20,7 @@ import {
 import { ConfirmDeliveryPanel } from "@/components/confirm-delivery-panel";
 import { DeliveryPhotoViewer } from "@/components/delivery-photo-viewer";
 import { TripExpenseForm } from "@/components/trip-expense-form";
+import { RemoveTripBookingButton } from "@/components/remove-trip-booking-button";
 import type {
   Booking,
   DeliveryConfirmation,
@@ -39,14 +40,14 @@ export default async function TripDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
 
   const { data: tripData } = await supabase
     .from("trips")
     .select("*")
-    .eq("office_id", officeId)
+    .eq("organization_id", orgId)
     .eq("id", id)
     .single();
 
@@ -64,23 +65,23 @@ export default async function TripDetailPage({
     supabase
       .from("trip_bookings")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .eq("trip_id", trip.id)
       .eq("is_active", true)
       .order("stop_order", { ascending: true }),
     supabase
       .from("payments")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .eq("trip_id", trip.id)
       .order("payment_date", { ascending: true }),
     supabase
       .from("trip_expenses")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .eq("trip_id", trip.id)
       .order("expense_date", { ascending: true }),
-    supabase.from("parties").select("*").eq("office_id", officeId),
+    supabase.from("parties").select("*").eq("organization_id", orgId),
   ]);
 
   const tripBookings = (tbData ?? []) as TripBooking[];
@@ -92,16 +93,16 @@ export default async function TripDetailPage({
   let allocations: PaymentAllocation[] = [];
   if (bookingIds.length > 0) {
     const [{ data: bData }, { data: dData }, { data: aData }] = await Promise.all([
-      supabase.from("bookings").select("*").eq("office_id", officeId).in("id", bookingIds),
+      supabase.from("bookings").select("*").eq("organization_id", orgId).in("id", bookingIds),
       supabase
         .from("delivery_confirmations")
         .select("*")
-        .eq("office_id", officeId)
+        .eq("organization_id", orgId)
         .in("booking_id", bookingIds),
       supabase
         .from("payment_allocations")
         .select("*")
-        .eq("office_id", officeId)
+        .eq("organization_id", orgId)
         .in("booking_id", bookingIds),
     ]);
     bookings = (bData ?? []) as Booking[];
@@ -164,6 +165,12 @@ export default async function TripDetailPage({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={`/trips/${trip.id}/print`}>
+              <Printer className="h-4 w-4" />
+              Print Challan / Manifest
+            </Link>
+          </Button>
           {trip.arrangement === "hired" && trip.truck_owner_party_id && (
             <Button asChild>
               <Link
@@ -248,7 +255,7 @@ export default async function TripDetailPage({
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Agreed Office Commission</CardDescription>
+              <CardDescription>Agreed Organization Commission</CardDescription>
               <CardTitle className="tabular-nums text-2xl">
                 {formatPkr(trip.commission_paisa)}
               </CardTitle>
@@ -307,7 +314,7 @@ export default async function TripDetailPage({
                 </CardTitle>
               </CardHeader>
               <CardContent className="tabular-nums text-xs text-muted-foreground">
-                From advance + direct office payouts (no double counting)
+                From advance + direct organization payouts (no double counting)
               </CardContent>
             </Card>
             <Card>
@@ -347,7 +354,7 @@ export default async function TripDetailPage({
                           <td className="py-2 pr-3 text-xs">
                             {ex.funding_source === "driver_advance"
                               ? "Driver Advance"
-                              : "Office Direct"}
+                              : "Organization Direct"}
                           </td>
                           <td className="tabular-nums py-2 text-right font-semibold">
                             {formatPkr(ex.amount_paisa)}
@@ -420,6 +427,13 @@ export default async function TripDetailPage({
                       )}
                     </p>
                   </div>
+                  {booking.delivery_status !== "delivered" && (
+                    <RemoveTripBookingButton
+                      tripId={trip.id}
+                      bookingId={booking.id}
+                      biltyNumber={booking.bilty_number}
+                    />
+                  )}
                 </div>
 
                 {delivery ? (

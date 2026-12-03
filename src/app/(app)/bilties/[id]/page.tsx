@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Banknote, Printer, Truck } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { formatDateKarachi, formatDateTimeKarachi, formatPkr } from "@/lib/format";
 import {
   computeBiltyBalance,
@@ -18,6 +18,9 @@ import {
 } from "@/components/status-badges";
 import { ConfirmDeliveryPanel } from "@/components/confirm-delivery-panel";
 import { DeliveryPhotoViewer } from "@/components/delivery-photo-viewer";
+import { CancelBiltyDialog } from "@/components/bilty-cancel-dialog";
+import { WhatsAppShareButton } from "@/components/whatsapp-share-button";
+import { buildBiltyWhatsAppMessage } from "@/lib/whatsapp";
 import type {
   Booking,
   DeliveryConfirmation,
@@ -36,14 +39,14 @@ export default async function BiltyDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
 
   const { data: bookingData } = await supabase
     .from("bookings")
     .select("*")
-    .eq("office_id", officeId)
+    .eq("organization_id", orgId)
     .eq("id", id)
     .single();
 
@@ -61,24 +64,24 @@ export default async function BiltyDetailPage({
     supabase
       .from("parties")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .in("id", [booking.sender_party_id, booking.receiver_party_id, booking.payer_party_id]),
     supabase
       .from("trip_bookings")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .eq("booking_id", booking.id)
       .eq("is_active", true),
     supabase
       .from("delivery_confirmations")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .eq("booking_id", booking.id)
       .maybeSingle(),
     supabase
       .from("payment_allocations")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .eq("booking_id", booking.id)
       .order("allocated_at", { ascending: true }),
   ]);
@@ -92,7 +95,7 @@ export default async function BiltyDetailPage({
     const { data: tripData } = await supabase
       .from("trips")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .eq("id", activeTripBooking.trip_id)
       .maybeSingle();
     activeTrip = (tripData as Trip | null) ?? null;
@@ -105,7 +108,7 @@ export default async function BiltyDetailPage({
     const { data: paymentsData } = await supabase
       .from("payments")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .in("id", paymentIds);
     paymentsById = new Map(((paymentsData ?? []) as Payment[]).map((p) => [p.id, p]));
   }
@@ -117,6 +120,30 @@ export default async function BiltyDetailPage({
   const sender = partyById.get(booking.sender_party_id);
   const receiver = partyById.get(booking.receiver_party_id);
   const payer = partyById.get(booking.payer_party_id);
+
+  const whatsappMessage = buildBiltyWhatsAppMessage({
+    organizationName: ctx.organization.name,
+    organizationPhone: ctx.organization.phone,
+    biltyNumber: booking.bilty_number,
+    bookingDate: booking.booking_date,
+    senderName: sender?.name ?? "—",
+    receiverName: receiver?.name ?? "—",
+    origin: booking.origin,
+    destination: booking.destination,
+    packageCount: booking.package_count,
+    goodsDescription: booking.goods_description,
+    truckNumber: activeTrip?.truck_number ?? null,
+    driverName: activeTrip?.driver_name ?? null,
+    agreedFreightPaisa: balance.agreedFreightPaisa,
+    balanceDuePaisa: balance.balanceDuePaisa,
+    deliveryStatus: booking.delivery_status,
+    isCommissionOnly: balance.isCommissionOnly,
+  });
+
+  const canCancel =
+    booking.delivery_status !== "delivered" &&
+    booking.delivery_status !== "cancelled" &&
+    balance.allocatedPaisa === 0;
 
   return (
     <div className="space-y-6">
@@ -139,20 +166,27 @@ export default async function BiltyDetailPage({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <WhatsAppShareButton
+            message={whatsappMessage}
+            phone={booking.sender_phone || sender?.phone || booking.receiver_phone || receiver?.phone}
+            label="WhatsApp"
+          />
           <Button asChild variant="outline">
             <Link href={`/bilties/${booking.id}/print`}>
               <Printer className="h-4 w-4" />
               Print / Save PDF
             </Link>
           </Button>
-          {!balance.isCommissionOnly && balance.balanceDuePaisa > 0 && (
-            <Button asChild>
-              <Link href={`/payments/new?booking_id=${booking.id}&party_id=${booking.payer_party_id}`}>
-                <Banknote className="h-4 w-4" />
-                Record Payment
-              </Link>
-            </Button>
-          )}
+          {!balance.isCommissionOnly &&
+            booking.delivery_status !== "cancelled" &&
+            balance.balanceDuePaisa > 0 && (
+              <Button asChild>
+                <Link href={`/payments/new?booking_id=${booking.id}&party_id=${booking.payer_party_id}`}>
+                  <Banknote className="h-4 w-4" />
+                  Record Payment
+                </Link>
+              </Button>
+            )}
           {!activeTrip && booking.delivery_status === "booked" && (
             <Button asChild variant="secondary">
               <Link href={`/trips/new?booking_id=${booking.id}`}>
@@ -160,6 +194,9 @@ export default async function BiltyDetailPage({
                 Dispatch on Gaari
               </Link>
             </Button>
+          )}
+          {canCancel && (
+            <CancelBiltyDialog bookingId={booking.id} biltyNumber={booking.bilty_number} />
           )}
         </div>
       </div>

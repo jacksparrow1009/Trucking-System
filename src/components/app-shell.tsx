@@ -9,36 +9,39 @@ import {
   LogOut,
   PlusCircle,
   Settings,
+  ShieldCheck,
   Truck,
+  Users,
   Wallet,
   Banknote,
+  CarFront,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { OfficeLabels } from "@/lib/labels";
+import type { OrganizationLabels } from "@/lib/labels";
 import type { StaffRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
-  officeName: string;
+  organizationName: string;
   addaLocation: string;
   userName: string;
   role: StaffRole;
-  labels: OfficeLabels;
-  offices: Array<{ id: string; name: string; role: StaffRole }>;
-  activeOfficeId: string;
+  labels: OrganizationLabels;
+  organizations: Array<{ id: string; name: string; role: StaffRole }>;
+  activeOrganizationId: string;
   children: React.ReactNode;
 }
 
 export function AppShell({
-  officeName,
+  organizationName,
   addaLocation,
   userName,
   role,
   labels,
-  offices,
-  activeOfficeId,
+  organizations,
+  activeOrganizationId,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -51,7 +54,10 @@ export function AppShell({
     { href: "/khata", label: labels.partyKhata, icon: BookOpen },
     { href: "/payments", label: "Payments", icon: Banknote },
     { href: "/cashbook", label: labels.cashbook, icon: Wallet },
-    { href: "/settings", label: "Office & Staff", icon: Settings },
+    { href: "/trucks", label: "Gaaris (Fleet)", icon: CarFront },
+    { href: "/parties", label: "Parties", icon: Users },
+    ...(role === "owner" ? [{ href: "/audit", label: "Audit Log", icon: ShieldCheck }] : []),
+    { href: "/settings", label: "Organization & Staff", icon: Settings },
   ];
 
   async function handleSignOut() {
@@ -61,11 +67,11 @@ export function AppShell({
     router.refresh();
   }
 
-  async function handleSwitchOffice(officeId: string) {
-    await fetch("/api/offices/switch", {
+  async function handleSwitchOrganization(organizationId: string) {
+    await fetch("/api/organizations/switch", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ office_id: officeId }),
+      body: JSON.stringify({ organization_id: organizationId }),
     });
     router.refresh();
   }
@@ -76,20 +82,20 @@ export function AppShell({
       <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-card md:flex">
         <div className="border-b p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-base font-bold text-foreground">{officeName}</span>
+            <span className="truncate text-base font-bold text-foreground">{organizationName}</span>
             <Badge variant={role === "owner" ? "default" : "secondary"} className="shrink-0 capitalize">
               {role}
             </Badge>
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">{addaLocation}</p>
-          {offices.length > 1 && (
+          {organizations.length > 1 && (
             <select
-              aria-label="Switch transport office"
-              value={activeOfficeId}
-              onChange={(e) => handleSwitchOffice(e.target.value)}
+              aria-label="Switch transport organization"
+              value={activeOrganizationId}
+              onChange={(e) => handleSwitchOrganization(e.target.value)}
               className="mt-2 h-8 w-full rounded border bg-background px-2 text-xs"
             >
-              {offices.map((o) => (
+              {organizations.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name} ({o.role})
                 </option>
@@ -151,7 +157,7 @@ export function AppShell({
       {/* Mobile Top Bar */}
       <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b bg-card px-4 py-3 md:hidden">
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-foreground">{officeName}</p>
+          <p className="truncate text-sm font-bold text-foreground">{organizationName}</p>
           <p className="truncate text-[11px] text-muted-foreground">
             {userName} · <span className="capitalize">{role}</span>
           </p>

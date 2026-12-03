@@ -24,7 +24,7 @@ import type {
   TripExpense,
 } from "@/lib/types";
 
-const OFFICE_A = "11111111-1111-4111-8111-111111111101";
+const ORG_A = "11111111-1111-4111-8111-111111111101";
 const CUSTOMER_ID = "11111111-1111-4111-8111-000000000011";
 const MULTAN_REC_ID = "11111111-1111-4111-8111-000000000012";
 const LAHORE_REC_ID = "11111111-1111-4111-8111-000000000013";
@@ -32,7 +32,7 @@ const TRUCK_OWNER_ID = "11111111-1111-4111-8111-000000000014";
 
 function makeBooking(overrides: Partial<Booking> & { id: string; bilty_number: string }): Booking {
   return {
-    office_id: OFFICE_A,
+    organization_id: ORG_A,
     booking_date: "2026-12-02",
     sender_party_id: CUSTOMER_ID,
     receiver_party_id: MULTAN_REC_ID,
@@ -57,7 +57,7 @@ function makeBooking(overrides: Partial<Booking> & { id: string; bilty_number: s
 
 function makePayment(overrides: Partial<Payment> & { id: string; receipt_number: string }): Payment {
   return {
-    office_id: OFFICE_A,
+    organization_id: ORG_A,
     payment_date: "2026-12-02",
     direction: "receipt",
     method: "cash",
@@ -124,7 +124,7 @@ describe("Maripur Truck Adda Acceptance Scenario (Office A)", () => {
     // Hired truck TKR-842 with Rs 75,000 agreed hire
     const trip1: Trip = {
       id: "trip-1",
-      office_id: OFFICE_A,
+      organization_id: ORG_A,
       trip_number: "TRP-00001",
       trip_date: "2026-12-02",
       arrangement: "hired",
@@ -149,7 +149,7 @@ describe("Maripur Truck Adda Acceptance Scenario (Office A)", () => {
     const tripBookings: TripBooking[] = [
       {
         id: "tb-1",
-        office_id: OFFICE_A,
+        organization_id: ORG_A,
         trip_id: trip1.id,
         booking_id: biltyA.id,
         stop_order: 1,
@@ -159,7 +159,7 @@ describe("Maripur Truck Adda Acceptance Scenario (Office A)", () => {
       },
       {
         id: "tb-2",
-        office_id: OFFICE_A,
+        organization_id: ORG_A,
         trip_id: trip1.id,
         booking_id: biltyB.id,
         stop_order: 2,
@@ -178,7 +178,7 @@ describe("Maripur Truck Adda Acceptance Scenario (Office A)", () => {
       payment: Payment,
       newAllocs: Array<{ bookingId: string; amountPaisa: number }>
     ): { replayed: boolean } {
-      const compositeKey = `${payment.office_id}:${payment.idempotency_key}`;
+      const compositeKey = `${payment.organization_id}:${payment.idempotency_key}`;
       if (seenPaymentKeys.has(compositeKey)) {
         return { replayed: true };
       }
@@ -199,7 +199,7 @@ describe("Maripur Truck Adda Acceptance Scenario (Office A)", () => {
       newAllocs.forEach((a, idx) => {
         allocations.push({
           id: `alloc-${payment.id}-${idx}`,
-          office_id: payment.office_id,
+          organization_id: payment.organization_id,
           payment_id: payment.id,
           booking_id: a.bookingId,
           amount_paisa: a.amountPaisa,
@@ -362,7 +362,7 @@ describe("On-account receipts, over-allocation prevention & linked reversals", (
     const allocLater: PaymentAllocation[] = [
       {
         id: "al-1",
-        office_id: OFFICE_A,
+        organization_id: ORG_A,
         payment_id: receipt.id,
         booking_id: b1.id,
         amount_paisa: 5000000,
@@ -408,7 +408,7 @@ describe("On-account receipts, over-allocation prevention & linked reversals", (
     });
     const reversedAlloc: PaymentAllocation = {
       id: "al-rev",
-      office_id: OFFICE_A,
+      organization_id: ORG_A,
       payment_id: orig.id,
       booking_id: b1.id,
       amount_paisa: 2500000,
@@ -470,7 +470,7 @@ describe("Owned-truck driver advances & Commission-only accounting", () => {
     const expenses: TripExpense[] = [
       {
         id: "exp-1",
-        office_id: OFFICE_A,
+        organization_id: ORG_A,
         trip_id: tripId,
         expense_date: "2026-12-02",
         category: "diesel",
@@ -488,7 +488,7 @@ describe("Owned-truck driver advances & Commission-only accounting", () => {
       },
       {
         id: "exp-2",
-        office_id: OFFICE_A,
+        organization_id: ORG_A,
         trip_id: tripId,
         expense_date: "2026-12-02",
         category: "toll",
@@ -528,7 +528,7 @@ describe("Owned-truck driver advances & Commission-only accounting", () => {
     });
     const commTrip: Trip = {
       id: "comm-t1",
-      office_id: OFFICE_A,
+      organization_id: ORG_A,
       trip_number: "TRP-00050",
       trip_date: "2026-12-02",
       arrangement: "commission",
@@ -552,7 +552,7 @@ describe("Owned-truck driver advances & Commission-only accounting", () => {
     const tbs: TripBooking[] = [
       {
         id: "ctb-1",
-        office_id: OFFICE_A,
+        organization_id: ORG_A,
         trip_id: commTrip.id,
         booking_id: bilty.id,
         stop_order: 1,
@@ -584,7 +584,7 @@ describe("Owned-truck driver advances & Commission-only accounting", () => {
     const closings: CashbookClosing[] = [
       {
         id: "close-1",
-        office_id: OFFICE_A,
+        organization_id: ORG_A,
         closing_date: "2026-12-01",
         opening_cash_paisa: 0,
         cash_received_paisa: 1000000,

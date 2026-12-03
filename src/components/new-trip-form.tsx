@@ -11,20 +11,23 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { QuickAddPartyDialog } from "@/components/quick-add-party-dialog";
+import { PartyCombobox } from "@/components/party-combobox";
 import { formatDateKarachi, formatPkr, todayKarachiDate } from "@/lib/format";
 import { generateIdempotencyKey } from "@/lib/utils";
-import type { OfficeLabels } from "@/lib/labels";
-import type { Booking, Party, TripArrangement } from "@/lib/types";
+import type { OrganizationLabels } from "@/lib/labels";
+import type { Booking, Party, TripArrangement, Truck } from "@/lib/types";
 
 interface NewTripFormProps {
   initialParties: Party[];
+  savedTrucks?: Truck[];
   unassignedBookings: Array<Booking & { payer_name: string }>;
   defaultBookingId?: string;
-  labels: OfficeLabels;
+  labels: OrganizationLabels;
 }
 
 export function NewTripForm({
   initialParties,
+  savedTrucks = [],
   unassignedBookings,
   defaultBookingId,
   labels,
@@ -33,6 +36,7 @@ export function NewTripForm({
   const [parties, setParties] = useState<Party[]>(initialParties);
   const [idempotencyKey] = useState(() => generateIdempotencyKey());
 
+  const [selectedTruckId, setSelectedTruckId] = useState("");
   const [arrangement, setArrangement] = useState<TripArrangement>("hired");
   const [tripDate, setTripDate] = useState(todayKarachiDate());
   const [truckNumber, setTruckNumber] = useState("");
@@ -120,6 +124,7 @@ export function NewTripForm({
           idempotency_key: idempotencyKey,
           trip_date: tripDate,
           arrangement,
+          truck_id: selectedTruckId || null,
           truck_number: truckNumber,
           driver_name: driverName,
           driver_phone: driverPhone,
@@ -172,6 +177,36 @@ export function NewTripForm({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {savedTrucks.length > 0 && (
+            <div className="space-y-1.5 rounded-md border bg-muted/20 p-3">
+              <Label htmlFor="savedTruck">Quick-Select Saved Gaari (Auto-Fill)</Label>
+              <Select
+                id="savedTruck"
+                value={selectedTruckId}
+                onChange={(e) => {
+                  const tid = e.target.value;
+                  setSelectedTruckId(tid);
+                  const found = savedTrucks.find((t) => t.id === tid);
+                  if (found) {
+                    setTruckNumber(found.registration_no);
+                    setArrangement(found.ownership_type);
+                    if (found.default_driver_name) setDriverName(found.default_driver_name);
+                    if (found.default_driver_phone) setDriverPhone(found.default_driver_phone);
+                    if (found.owner_party_id) setTruckOwnerPartyId(found.owner_party_id);
+                  }
+                }}
+              >
+                <option value="">-- Enter manually or pick a saved gaari --</option>
+                {savedTrucks.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.registration_no} ({t.ownership_type})
+                    {t.default_driver_name ? ` · Driver: ${t.default_driver_name}` : ""}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+
           <div className="grid gap-3 sm:grid-cols-3">
             {[
               {
@@ -282,19 +317,15 @@ export function NewTripForm({
                     }}
                   />
                 </div>
-                <Select
+                <PartyCombobox
                   id="truckOwner"
                   required
+                  showType
+                  parties={parties}
                   value={truckOwnerPartyId}
-                  onChange={(e) => setTruckOwnerPartyId(e.target.value)}
-                >
-                  <option value="">Select truck owner...</option>
-                  {parties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.party_type.replace("_", " ")})
-                    </option>
-                  ))}
-                </Select>
+                  placeholder="Type truck owner (Malik) name..."
+                  onChange={(id) => setTruckOwnerPartyId(id)}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="agreedHire">Agreed Truck Hire (PKR) *</Label>
@@ -339,7 +370,7 @@ export function NewTripForm({
           {arrangement === "commission" && (
             <div className="grid gap-4 rounded-lg border border-sky-200 bg-sky-50/50 p-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="commissionAmount">Office Commission (PKR) *</Label>
+                <Label htmlFor="commissionAmount">Organization Commission (PKR) *</Label>
                 <Input
                   id="commissionAmount"
                   type="text"
@@ -353,23 +384,20 @@ export function NewTripForm({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="commissionPayer">Who Owes Commission?</Label>
-                <Select
+                <PartyCombobox
                   id="commissionPayer"
+                  allowClear
+                  showType
+                  parties={parties}
                   value={commissionPayerId}
-                  onChange={(e) => setCommissionPayerId(e.target.value)}
-                >
-                  <option value="">Select party...</option>
-                  {parties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </Select>
+                  placeholder="Type party owing commission..."
+                  onChange={(id) => setCommissionPayerId(id)}
+                />
               </div>
               <p className="text-xs text-sky-950 sm:col-span-2">
                 Commission-only rule: Customer pays the truck owner directly. Attached bilties will
                 NOT enter customer freight receivables; only the agreed commission above enters the
-                office&apos;s accounts.
+                organization&apos;s accounts.
               </p>
             </div>
           )}

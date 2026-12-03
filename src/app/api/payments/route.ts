@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getApiOfficeContext } from "@/lib/office-context";
+import { getApiOrganizationContext } from "@/lib/org-context";
 import { recordPaymentSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
-  const auth = await getApiOfficeContext();
+  const auth = await getApiOrganizationContext();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   }
 
   const { data, error } = await auth.supabase.rpc("record_payment_atomic", {
-    p_office_id: auth.ctx.office.id,
+    p_organization_id: auth.ctx.organization.id,
     p_idempotency_key: v.idempotency_key,
     p_payment_date: v.payment_date,
     p_direction: v.direction,

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { ACTIVE_OFFICE_COOKIE, getApiOfficeContext } from "@/lib/office-context";
+import { ACTIVE_ORG_COOKIE, getApiOrganizationContext } from "@/lib/org-context";
 import { inviteStaffSchema, uuidSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
-  const auth = await getApiOfficeContext({ requireOwner: true });
+  const auth = await getApiOrganizationContext({ requireOwner: true });
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -21,9 +21,9 @@ export async function POST(request: Request) {
 
   const { email, full_name, role } = parsed.data;
   const { data, error } = await auth.supabase
-    .from("office_invitations")
+    .from("organization_invitations")
     .insert({
-      office_id: auth.ctx.office.id,
+      organization_id: auth.ctx.organization.id,
       email: email.toLowerCase(),
       full_name,
       role,
@@ -56,7 +56,7 @@ export async function PATCH(request: Request) {
 
   const fullName = typeof body?.full_name === "string" ? body.full_name.trim() : "";
 
-  const { data: membership, error } = await supabase.rpc("accept_office_invitation", {
+  const { data: membership, error } = await supabase.rpc("accept_organization_invitation", {
     p_token: tokenParsed.data,
     p_full_name: fullName,
   });
@@ -69,7 +69,7 @@ export async function PATCH(request: Request) {
   }
 
   const cookieStore = await cookies();
-  cookieStore.set(ACTIVE_OFFICE_COOKIE, membership.office_id, {
+  cookieStore.set(ACTIVE_ORG_COOKIE, membership.organization_id, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
@@ -80,7 +80,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const auth = await getApiOfficeContext({ requireOwner: true });
+  const auth = await getApiOrganizationContext({ requireOwner: true });
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -92,10 +92,10 @@ export async function DELETE(request: Request) {
   }
 
   const { error } = await auth.supabase
-    .from("office_invitations")
+    .from("organization_invitations")
     .delete()
     .eq("id", idParsed.data)
-    .eq("office_id", auth.ctx.office.id);
+    .eq("organization_id", auth.ctx.organization.id);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });

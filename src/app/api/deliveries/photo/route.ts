@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
-import { getApiOfficeContext } from "@/lib/office-context";
+import { getApiOrganizationContext } from "@/lib/org-context";
 import { uuidSchema } from "@/lib/validation";
 
 const ALLOWED_TYPES: Record<string, string> = {
@@ -13,7 +13,7 @@ const ALLOWED_TYPES: Record<string, string> = {
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export async function POST(request: Request) {
-  const auth = await getApiOfficeContext();
+  const auth = await getApiOrganizationContext();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -29,16 +29,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Valid booking_id is required" }, { status: 400 });
   }
 
-  // Verify the booking belongs to the caller's office
+  // Verify the booking belongs to the caller's organization
   const { data: booking } = await auth.supabase
     .from("bookings")
     .select("id")
     .eq("id", bookingParsed.data)
-    .eq("office_id", auth.ctx.office.id)
+    .eq("organization_id", auth.ctx.organization.id)
     .single();
 
   if (!booking) {
-    return NextResponse.json({ error: "Bilty not found in your office" }, { status: 404 });
+    return NextResponse.json({ error: "Bilty not found in your organization" }, { status: 404 });
   }
 
   const file = formData.get("file");
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "File exceeds 5 MB limit" }, { status: 400 });
   }
 
-  const objectPath = `${auth.ctx.office.id}/${booking.id}/${crypto.randomUUID()}.${ext}`;
+  const objectPath = `${auth.ctx.organization.id}/${booking.id}/${crypto.randomUUID()}.${ext}`;
   const arrayBuffer = await file.arrayBuffer();
 
   const { error: uploadError } = await auth.supabase.storage
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const auth = await getApiOfficeContext();
+  const auth = await getApiOrganizationContext();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -84,10 +84,10 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const path = searchParams.get("path") ?? "";
 
-  // Enforce strict same-office prefix check before requesting a signed URL
-  if (!path || !path.startsWith(`${auth.ctx.office.id}/`)) {
+  // Enforce strict same-organization prefix check before requesting a signed URL
+  if (!path || !path.startsWith(`${auth.ctx.organization.id}/`)) {
     return NextResponse.json(
-      { error: "Forbidden: receipt document does not belong to your office." },
+      { error: "Forbidden: receipt document does not belong to your organization." },
       { status: 403 }
     );
   }

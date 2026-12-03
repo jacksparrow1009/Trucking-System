@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getApiOfficeContext } from "@/lib/office-context";
+import { getApiOrganizationContext } from "@/lib/org-context";
 import { confirmDeliverySchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
-  const auth = await getApiOfficeContext();
+  const auth = await getApiOrganizationContext();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -18,15 +18,15 @@ export async function POST(request: Request) {
   }
 
   const v = parsed.data;
-  if (v.receipt_photo_path && !v.receipt_photo_path.startsWith(`${auth.ctx.office.id}/`)) {
+  if (v.receipt_photo_path && !v.receipt_photo_path.startsWith(`${auth.ctx.organization.id}/`)) {
     return NextResponse.json(
-      { error: "Receipt photo does not belong to this office." },
+      { error: "Receipt photo does not belong to this organization." },
       { status: 403 }
     );
   }
 
   const { data, error } = await auth.supabase.rpc("confirm_delivery_atomic", {
-    p_office_id: auth.ctx.office.id,
+    p_organization_id: auth.ctx.organization.id,
     p_booking_id: v.booking_id,
     p_receiver_name: v.receiver_name,
     p_delivered_at: v.delivered_at,

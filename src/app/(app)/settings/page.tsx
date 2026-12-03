@@ -1,26 +1,26 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { SettingsForms } from "@/components/settings-forms";
-import type { OfficeMembership } from "@/lib/types";
+import type { OrganizationMembership } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
 
   const [{ data: staffData }, { data: invData }] = await Promise.all([
     supabase
-      .from("office_memberships")
+      .from("organization_memberships")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .order("created_at", { ascending: true }),
     ctx.isOwner
       ? supabase
-          .from("office_invitations")
+          .from("organization_invitations")
           .select("*")
-          .eq("office_id", officeId)
+          .eq("organization_id", orgId)
           .is("accepted_at", null)
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
@@ -29,17 +29,17 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Office, Staff &amp; Labels</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Organization, Staff &amp; Labels</h1>
         <p className="text-sm text-muted-foreground">
-          Manage your transport office, staff permissions, printable document wording, and ledger
-          exports.
+          Manage your transport organization, staff permissions, printable document wording, and
+          ledger exports.
         </p>
       </div>
       <SettingsForms
-        office={ctx.office}
+        organization={ctx.organization}
         labels={ctx.labels}
         isOwner={ctx.isOwner}
-        staff={(staffData ?? []) as OfficeMembership[]}
+        staff={(staffData ?? []) as OrganizationMembership[]}
         invitations={(invData ?? []) as never[]}
       />
     </div>

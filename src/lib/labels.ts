@@ -1,10 +1,10 @@
 /**
  * Configurable local Maripur Truck Adda document wording & print labels.
- * Offices can override any of these via `offices.label_config` in Settings
+ * Organizations can override any of these via `organizations.label_config` in Settings
  * without code changes after pilot feedback from transporters.
  */
 
-export interface OfficeLabels {
+export interface OrganizationLabels {
   bilty: string;
   bilties: string;
   biltyNumber: string;
@@ -22,7 +22,7 @@ export interface OfficeLabels {
   printFooterNote: string;
 }
 
-export const DEFAULT_LABELS: OfficeLabels = {
+export const DEFAULT_LABELS: OrganizationLabels = {
   bilty: "Bilty",
   bilties: "Bilties",
   biltyNumber: "Bilty No.",
@@ -40,10 +40,12 @@ export const DEFAULT_LABELS: OfficeLabels = {
   printFooterNote: "Goods carried at owner's risk. Please present this Bilty at delivery.",
 };
 
-export function resolveOfficeLabels(custom?: Partial<OfficeLabels> | Record<string, unknown> | null): OfficeLabels {
+export function resolveOrganizationLabels(
+  custom?: Partial<OrganizationLabels> | Record<string, unknown> | null
+): OrganizationLabels {
   if (!custom || typeof custom !== "object") return DEFAULT_LABELS;
-  const result: OfficeLabels = { ...DEFAULT_LABELS };
-  for (const key of Object.keys(DEFAULT_LABELS) as (keyof OfficeLabels)[]) {
+  const result: OrganizationLabels = { ...DEFAULT_LABELS };
+  for (const key of Object.keys(DEFAULT_LABELS) as (keyof OrganizationLabels)[]) {
     const val = (custom as Record<string, unknown>)[key];
     if (typeof val === "string" && val.trim().length > 0) {
       result[key] = val.trim();

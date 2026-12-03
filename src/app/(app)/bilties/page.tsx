@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PlusCircle, Printer, Search } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { formatDateKarachi, formatPkr } from "@/lib/format";
 import { computeBiltyBalance, getCommissionOnlyBookingIds } from "@/lib/ledger/engine";
 import { Button } from "@/components/ui/button";
@@ -17,14 +17,14 @@ export default async function BiltiesRegisterPage({
 }: {
   searchParams: Promise<{ q?: string; date?: string; status?: string }>;
 }) {
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const params = await searchParams;
   const query = (params.q ?? "").trim().toLowerCase();
   const filterDate = (params.date ?? "").trim();
   const filterStatus = (params.status ?? "").trim();
 
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
 
   const [
     { data: bookingsData },
@@ -36,13 +36,13 @@ export default async function BiltiesRegisterPage({
     supabase
       .from("bookings")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .order("booking_date", { ascending: false })
       .order("created_at", { ascending: false }),
-    supabase.from("parties").select("*").eq("office_id", officeId),
-    supabase.from("trips").select("*").eq("office_id", officeId),
-    supabase.from("trip_bookings").select("*").eq("office_id", officeId).eq("is_active", true),
-    supabase.from("payment_allocations").select("*").eq("office_id", officeId),
+    supabase.from("parties").select("*").eq("organization_id", orgId),
+    supabase.from("trips").select("*").eq("organization_id", orgId),
+    supabase.from("trip_bookings").select("*").eq("organization_id", orgId).eq("is_active", true),
+    supabase.from("payment_allocations").select("*").eq("organization_id", orgId),
   ]);
 
   const bookings = (bookingsData ?? []) as Booking[];

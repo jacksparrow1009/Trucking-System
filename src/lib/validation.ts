@@ -24,8 +24,8 @@ export const positivePkrAmountSchema = pkrAmountSchema.refine((v) => v > 0, {
   message: "Amount must be greater than Rs 0",
 });
 
-export const createOfficeSchema = z.object({
-  name: z.string().trim().min(2, "Office name is required").max(120),
+export const createOrganizationSchema = z.object({
+  name: z.string().trim().min(2, "Organization name is required").max(120),
   adda_location: z.string().trim().max(160).optional().default("Maripur Truck Adda, Karachi"),
   phone: z.string().trim().max(40).optional().default(""),
   address: z.string().trim().max(240).optional().default(""),
@@ -112,7 +112,7 @@ export const dispatchTripSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["commission_paisa"],
-        message: "Enter the agreed office commission amount",
+        message: "Enter the agreed organization commission amount",
       });
     }
   });
@@ -204,11 +204,39 @@ export const inviteStaffSchema = z.object({
   role: z.enum(["owner", "clerk"]),
 });
 
-export const updateOfficeLabelsSchema = z.object({
+export const updateOrganizationLabelsSchema = z.object({
   name: z.string().trim().min(2).max(120),
   adda_location: z.string().trim().max(160),
   phone: z.string().trim().max(40).optional().default(""),
   address: z.string().trim().max(240).optional().default(""),
   bilty_prefix: z.string().trim().min(1).max(10),
   label_config: z.record(z.string(), z.string()),
+});
+
+export const updatePartySchema = createPartySchema.extend({
+  id: uuidSchema,
+});
+
+export const createTruckSchema = z.object({
+  registration_no: z.string().trim().min(2, "Gaari number is required").max(40),
+  ownership_type: z.enum(["owned", "hired", "commission"]).default("hired"),
+  owner_party_id: uuidSchema.nullable().optional().default(null),
+  vehicle_type: z.string().trim().max(80).optional().default(""),
+  default_driver_name: z.string().trim().max(100).optional().default(""),
+  default_driver_phone: z.string().trim().max(40).optional().default(""),
+});
+
+export const updateTruckSchema = createTruckSchema.extend({
+  id: uuidSchema,
+  is_active: z.boolean().optional(),
+});
+
+export const cancelBiltySchema = z.object({
+  booking_id: uuidSchema,
+  reason: z.string().trim().min(3, "Enter a clear cancellation reason").max(300),
+});
+
+export const removeTripBookingSchema = z.object({
+  trip_id: uuidSchema,
+  booking_id: uuidSchema,
 });

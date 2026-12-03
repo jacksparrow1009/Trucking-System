@@ -9,8 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { OfficeLabels } from "@/lib/labels";
-import type { Office, OfficeMembership, StaffRole } from "@/lib/types";
+import type { OrganizationLabels } from "@/lib/labels";
+import type { Organization, OrganizationMembership, StaffRole } from "@/lib/types";
 
 interface InvitationRow {
   id: string;
@@ -23,27 +23,27 @@ interface InvitationRow {
 }
 
 export function SettingsForms({
-  office,
+  organization,
   labels,
   isOwner,
   staff,
   invitations,
 }: {
-  office: Office;
-  labels: OfficeLabels;
+  organization: Organization;
+  labels: OrganizationLabels;
   isOwner: boolean;
-  staff: OfficeMembership[];
+  staff: OrganizationMembership[];
   invitations: InvitationRow[];
 }) {
   const router = useRouter();
 
-  // Office profile & local wording
-  const [name, setName] = useState(office.name);
-  const [addaLocation, setAddaLocation] = useState(office.adda_location);
-  const [phone, setPhone] = useState(office.phone ?? "");
-  const [address, setAddress] = useState(office.address ?? "");
-  const [biltyPrefix, setBiltyPrefix] = useState(office.bilty_prefix);
-  const [labelValues, setLabelValues] = useState<OfficeLabels>(labels);
+  // Organization profile & local wording
+  const [name, setName] = useState(organization.name);
+  const [addaLocation, setAddaLocation] = useState(organization.adda_location);
+  const [phone, setPhone] = useState(organization.phone ?? "");
+  const [address, setAddress] = useState(organization.address ?? "");
+  const [biltyPrefix, setBiltyPrefix] = useState(organization.bilty_prefix);
+  const [labelValues, setLabelValues] = useState<OrganizationLabels>(labels);
   const [savingLabels, setSavingLabels] = useState(false);
   const [labelMsg, setLabelMsg] = useState<string | null>(null);
 
@@ -60,7 +60,7 @@ export function SettingsForms({
     setLabelMsg(null);
     setSavingLabels(true);
     try {
-      const res = await fetch("/api/offices", {
+      const res = await fetch("/api/organizations", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -77,7 +77,7 @@ export function SettingsForms({
         setLabelMsg(json.error ?? "Failed to update settings");
         return;
       }
-      setLabelMsg("Saved office details & custom document labels.");
+      setLabelMsg("Saved organization details & custom document labels.");
       router.refresh();
     } catch {
       setLabelMsg("Network error while saving settings.");
@@ -91,7 +91,7 @@ export function SettingsForms({
     setInviteError(null);
     setInviting(true);
     try {
-      const res = await fetch("/api/offices/invitations", {
+      const res = await fetch("/api/organizations/invitations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -116,14 +116,14 @@ export function SettingsForms({
   }
 
   async function handleRevokeInvite(id: string) {
-    await fetch(`/api/offices/invitations?id=${encodeURIComponent(id)}`, {
+    await fetch(`/api/organizations/invitations?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
     router.refresh();
   }
 
   async function handleStaffChange(membershipId: string, patch: { role?: StaffRole; status?: "active" | "disabled" }) {
-    const res = await fetch("/api/offices/staff", {
+    const res = await fetch("/api/organizations/staff", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ membership_id: membershipId, ...patch }),
@@ -142,7 +142,7 @@ export function SettingsForms({
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 space-y-0">
           <div>
-            <CardTitle>Full Office Ledger Export</CardTitle>
+            <CardTitle>Full Organization Ledger Export</CardTitle>
             <CardDescription>
               Owner-only CSV export containing all bilties, trips, payments, and linked reversals
               with exact integer paisa and PKR values.
@@ -164,7 +164,7 @@ export function SettingsForms({
       {/* Staff Management */}
       <Card>
         <CardHeader>
-          <CardTitle>Office Staff (Owners &amp; Clerks)</CardTitle>
+          <CardTitle>Organization Staff (Owners &amp; Clerks)</CardTitle>
           <CardDescription>
             Clerks can book goods, dispatch trucks, confirm deliveries, and post ordinary payments.
             Only Owners can manage staff, reverse posted entries, and export the full ledger.
@@ -321,10 +321,10 @@ export function SettingsForms({
         </CardContent>
       </Card>
 
-      {/* Office Profile & Adjustable Local Print Labels */}
+      {/* Organization Profile & Adjustable Local Print Labels */}
       <Card>
         <CardHeader>
-          <CardTitle>Office Profile &amp; Local Document Labels</CardTitle>
+          <CardTitle>Organization Profile &amp; Local Document Labels</CardTitle>
           <CardDescription>
             Adjust Maripur wording and Bilty print labels easily after pilot feedback from
             transporters.
@@ -341,7 +341,7 @@ export function SettingsForms({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Transport Office Name</Label>
+                <Label>Organization Name</Label>
                 <Input
                   disabled={!isOwner}
                   value={name}
@@ -349,7 +349,7 @@ export function SettingsForms({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Adda Location</Label>
+                <Label>Primary Adda / HQ Location</Label>
                 <Input
                   disabled={!isOwner}
                   value={addaLocation}
@@ -357,7 +357,7 @@ export function SettingsForms({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Office Phone (shown on Bilty print)</Label>
+                <Label>Organization Phone (shown on Bilty print)</Label>
                 <Input
                   disabled={!isOwner}
                   value={phone}
@@ -373,7 +373,7 @@ export function SettingsForms({
                 />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label>Office Address (shown on Bilty print)</Label>
+                <Label>Organization Address (shown on Bilty print)</Label>
                 <Input
                   disabled={!isOwner}
                   value={address}
@@ -397,7 +397,7 @@ export function SettingsForms({
                     ["goodsLabel", "Goods Description Label"],
                     ["printHeaderNote", "Bilty Print Header Note"],
                     ["printFooterNote", "Bilty Print Footer Disclaimer"],
-                  ] as Array<[keyof OfficeLabels, string]>
+                  ] as Array<[keyof OrganizationLabels, string]>
                 ).map(([key, title]) => (
                   <div key={key} className="space-y-1">
                     <Label className="text-xs">{title}</Label>
@@ -415,7 +415,11 @@ export function SettingsForms({
 
             {isOwner && (
               <Button type="submit" disabled={savingLabels}>
-                {savingLabels ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Office Settings"}
+                {savingLabels ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  "Save Organization Settings"
+                )}
               </Button>
             )}
           </form>

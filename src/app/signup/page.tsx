@@ -42,7 +42,7 @@ export default function SignupPage() {
         router.refresh();
       } else {
         setInfo(
-          "Account created! Check your email to confirm your address, then sign in to create or join your transport office."
+          "Account created! Check your email to confirm your address, then sign in to create or join your transport organization."
         );
       }
     } catch (err) {
@@ -61,7 +61,7 @@ export default function SignupPage() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Create Individual Login</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Set up your transport office or join with an owner&apos;s invite code.
+            Set up your transport organization or join with an owner&apos;s invite code.
           </p>
         </div>
 

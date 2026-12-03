@@ -242,10 +242,10 @@ export function validateAllocations(params: {
     }
     const booking = bookingsById.get(item.bookingId);
     if (!booking) {
-      return { ok: false, error: `Bilty ${item.bookingId} was not found in this office.` };
+      return { ok: false, error: `Bilty ${item.bookingId} was not found in this organization.` };
     }
-    if (booking.office_id !== payment.office_id) {
-      return { ok: false, error: "Cross-office allocation is forbidden." };
+    if (booking.organization_id !== payment.organization_id) {
+      return { ok: false, error: "Cross-organization allocation is forbidden." };
     }
     if (booking.delivery_status === "cancelled") {
       return { ok: false, error: `Cannot allocate to cancelled bilty ${booking.bilty_number}.` };
@@ -664,7 +664,7 @@ export function formatPurposeLabel(purpose: string): string {
     case "trip_expense_direct":
       return "Direct Trip Expense";
     case "office_expense":
-      return "Office Expense";
+      return "Adda / Organization Expense";
     default:
       return "Other";
   }

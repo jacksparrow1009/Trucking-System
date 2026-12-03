@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Printer } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { formatDateKarachi, formatPkr } from "@/lib/format";
 import {
   computeBiltyBalance,
@@ -30,9 +30,9 @@ import type {
 export const dynamic = "force-dynamic";
 
 export default async function PaymentsRegisterPage() {
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
 
   const [
     { data: paymentsData },
@@ -45,14 +45,14 @@ export default async function PaymentsRegisterPage() {
     supabase
       .from("payments")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .order("payment_date", { ascending: false })
       .order("created_at", { ascending: false }),
-    supabase.from("payment_allocations").select("*").eq("office_id", officeId),
-    supabase.from("parties").select("*").eq("office_id", officeId),
-    supabase.from("bookings").select("*").eq("office_id", officeId),
-    supabase.from("trips").select("*").eq("office_id", officeId),
-    supabase.from("trip_bookings").select("*").eq("office_id", officeId).eq("is_active", true),
+    supabase.from("payment_allocations").select("*").eq("organization_id", orgId),
+    supabase.from("parties").select("*").eq("organization_id", orgId),
+    supabase.from("bookings").select("*").eq("organization_id", orgId),
+    supabase.from("trips").select("*").eq("organization_id", orgId),
+    supabase.from("trip_bookings").select("*").eq("organization_id", orgId).eq("is_active", true),
   ]);
 
   const payments = (paymentsData ?? []) as Payment[];
@@ -211,6 +211,11 @@ export default async function PaymentsRegisterPage() {
                         </td>
                         <td className="px-4 py-3 text-right align-top">
                           <div className="flex flex-wrap justify-end gap-1.5">
+                            <Button asChild size="icon" variant="ghost" title="Print Rasid">
+                              <Link href={`/payments/${p.id}/print`}>
+                                <Printer className="h-4 w-4" />
+                              </Link>
+                            </Button>
                             {canAllocate && p.party_id && (
                               <AllocateReceiptDialog
                                 paymentId={p.id}

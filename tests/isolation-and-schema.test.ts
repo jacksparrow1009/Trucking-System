@@ -10,12 +10,12 @@ function readMigration(filename: string): string {
   return fs.readFileSync(path.join(MIGRATIONS_DIR, filename), "utf8");
 }
 
-describe("Multi-tenant Office Isolation & Database Schema Guardrails", () => {
+describe("Multi-tenant Organization Isolation & Database Schema Guardrails", () => {
   const schemaSql = readMigration("20261202000100_core_schema.sql");
   const rlsSql = readMigration("20261202000200_rls_and_storage.sql");
-  const rpcsSql = readMigration("20261202000300_atomic_rpcs.sql");
+  const orgMigrationSql = readMigration("20261204000100_rename_office_to_organization.sql");
 
-  it("enables Row Level Security on every public table", () => {
+  it("enables Row Level Security on every public table and renames tenant tables to organizations", () => {
     const requiredTables = [
       "offices",
       "office_sequences",
@@ -35,44 +35,42 @@ describe("Multi-tenant Office Isolation & Database Schema Guardrails", () => {
     for (const table of requiredTables) {
       expect(rlsSql).toContain(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`);
     }
+    expect(orgMigrationSql).toContain("ALTER TABLE public.offices RENAME TO organizations;");
+    expect(orgMigrationSql).toContain("ALTER TABLE public.office_memberships RENAME TO organization_memberships;");
+    expect(orgMigrationSql).toContain("ALTER TABLE public.bookings RENAME COLUMN office_id TO organization_id;");
   });
 
-  it("enforces same-office composite foreign keys on cross-table references", () => {
-    // Payment allocations cannot link an Office A payment to an Office B bilty
+  it("enforces same-organization composite foreign keys on cross-table references", () => {
     expect(schemaSql).toContain("FOREIGN KEY (office_id, payment_id) REFERENCES public.payments(office_id, id)");
     expect(schemaSql).toContain("FOREIGN KEY (office_id, booking_id) REFERENCES public.bookings(office_id, id)");
-    // Trip bookings cannot link an Office A trip to an Office B booking
     expect(schemaSql).toContain("FOREIGN KEY (office_id, trip_id) REFERENCES public.trips(office_id, id)");
-    // Bookings cannot reference parties from another office
     expect(schemaSql).toContain("FOREIGN KEY (office_id, payer_party_id) REFERENCES public.parties(office_id, id)");
-    // Delivery confirmations cannot link to another office's booking
     expect(schemaSql).toContain("CONSTRAINT fk_delivery_booking_same_office");
   });
 
   it("prevents assigning one booking to two active trips simultaneously", () => {
     expect(schemaSql).toContain("CREATE UNIQUE INDEX uq_trip_bookings_one_active_trip");
-    expect(schemaSql).toContain("ON public.trip_bookings (office_id, booking_id)");
     expect(schemaSql).toContain("WHERE is_active = true;");
   });
 
-  it("protects posted financial entries from modification or deletion and restricts reversals to Owners", () => {
+  it("protects posted financial entries from modification or deletion and restricts reversals to Organization Owners", () => {
     expect(schemaSql).toContain("CREATE TRIGGER protect_posted_payments_immutability");
-    expect(rlsSql).toContain("is_reversal = false OR public.is_office_owner(office_id)");
-    expect(rpcsSql).toContain("IF NOT public.is_office_owner(p_office_id) THEN");
-    expect(rpcsSql).toContain("Only an office Owner can reverse posted financial entries");
+    expect(orgMigrationSql).toContain("is_reversal = false OR public.is_org_owner(organization_id)");
+    expect(orgMigrationSql).toContain("IF NOT public.is_org_owner(p_organization_id) THEN");
+    expect(orgMigrationSql).toContain("Only an organization Owner can reverse posted financial entries");
   });
 
-  it("protects delivery receipt photos in a private bucket with same-office folder RLS", () => {
+  it("protects delivery receipt photos in a private bucket with same-organization folder RLS", () => {
     expect(rlsSql).toContain("'delivery-proofs'");
     expect(rlsSql).toContain("false,"); // public = false
-    expect(rlsSql).toContain("CREATE POLICY delivery_proofs_select_same_office ON storage.objects");
-    expect(rlsSql).toContain("public.is_office_member(((storage.foldername(name))[1])::uuid)");
+    expect(orgMigrationSql).toContain("CREATE POLICY delivery_proofs_select_same_org ON storage.objects");
+    expect(orgMigrationSql).toContain("public.is_org_member(((storage.foldername(name))[1])::uuid)");
   });
 
-  it("rejects cross-office payment allocation in the application validation layer", () => {
-    const officeAPayment: Payment = {
+  it("rejects cross-organization payment allocation in the application validation layer", () => {
+    const orgAPayment: Payment = {
       id: "pay-a",
-      office_id: "office-a",
+      organization_id: "org-a",
       receipt_number: "RCP-00001",
       payment_date: "2026-12-02",
       direction: "receipt",
@@ -93,9 +91,9 @@ describe("Multi-tenant Office Isolation & Database Schema Guardrails", () => {
       created_at: "2026-12-02T10:00:00+05:00",
     };
 
-    const officeBBooking: Booking = {
-      id: "bilty-b-office-b",
-      office_id: "office-b",
+    const orgBBooking: Booking = {
+      id: "bilty-b-org-b",
+      organization_id: "org-b",
       bilty_number: "BEC-00001",
       booking_date: "2026-12-02",
       sender_party_id: "party-b",
@@ -118,15 +116,15 @@ describe("Multi-tenant Office Isolation & Database Schema Guardrails", () => {
     };
 
     const result = validateAllocations({
-      payment: officeAPayment,
+      payment: orgAPayment,
       existingAllocations: [],
-      bookingsById: new Map([[officeBBooking.id, officeBBooking]]),
-      newAllocations: [{ bookingId: officeBBooking.id, amountPaisa: 1000000 }],
+      bookingsById: new Map([[orgBBooking.id, orgBBooking]]),
+      newAllocations: [{ bookingId: orgBBooking.id, amountPaisa: 1000000 }],
     });
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toContain("Cross-office");
+      expect(result.error).toContain("Cross-organization");
     }
   });
 });

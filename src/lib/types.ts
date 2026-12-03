@@ -26,7 +26,7 @@ export type ExpenseCategory =
   | "other";
 export type ExpenseFundingSource = "driver_advance" | "office_direct";
 
-export interface Office {
+export interface Organization {
   id: string;
   name: string;
   adda_location: string;
@@ -38,9 +38,9 @@ export interface Office {
   created_at: string;
 }
 
-export interface OfficeMembership {
+export interface OrganizationMembership {
   id: string;
-  office_id: string;
+  organization_id: string;
   user_id: string;
   full_name: string;
   email: string;
@@ -51,7 +51,7 @@ export interface OfficeMembership {
 
 export interface Party {
   id: string;
-  office_id: string;
+  organization_id: string;
   name: string;
   party_type: PartyType;
   phone: string | null;
@@ -64,7 +64,7 @@ export interface Party {
 
 export interface Truck {
   id: string;
-  office_id: string;
+  organization_id: string;
   registration_no: string;
   ownership_type: TripArrangement;
   owner_party_id: string | null;
@@ -76,7 +76,7 @@ export interface Truck {
 
 export interface Booking {
   id: string;
-  office_id: string;
+  organization_id: string;
   bilty_number: string;
   booking_date: string;
   sender_party_id: string;
@@ -93,6 +93,9 @@ export interface Booking {
   agreed_freight_paisa: number;
   delivery_status: DeliveryStatus;
   notes: string | null;
+  cancelled_at?: string | null;
+  cancelled_by?: string | null;
+  cancel_reason?: string | null;
   idempotency_key: string;
   created_by: string | null;
   created_at: string;
@@ -100,7 +103,7 @@ export interface Booking {
 
 export interface Trip {
   id: string;
-  office_id: string;
+  organization_id: string;
   trip_number: string;
   trip_date: string;
   arrangement: TripArrangement;
@@ -124,7 +127,7 @@ export interface Trip {
 
 export interface TripBooking {
   id: string;
-  office_id: string;
+  organization_id: string;
   trip_id: string;
   booking_id: string;
   stop_order: number;
@@ -135,7 +138,7 @@ export interface TripBooking {
 
 export interface DeliveryConfirmation {
   id: string;
-  office_id: string;
+  organization_id: string;
   booking_id: string;
   trip_id: string | null;
   receiver_name: string;
@@ -148,7 +151,7 @@ export interface DeliveryConfirmation {
 
 export interface Payment {
   id: string;
-  office_id: string;
+  organization_id: string;
   receipt_number: string;
   payment_date: string;
   direction: PaymentDirection;
@@ -171,7 +174,7 @@ export interface Payment {
 
 export interface PaymentAllocation {
   id: string;
-  office_id: string;
+  organization_id: string;
   payment_id: string;
   booking_id: string;
   amount_paisa: number;
@@ -183,7 +186,7 @@ export interface PaymentAllocation {
 
 export interface TripExpense {
   id: string;
-  office_id: string;
+  organization_id: string;
   trip_id: string;
   expense_date: string;
   category: ExpenseCategory;
@@ -202,7 +205,7 @@ export interface TripExpense {
 
 export interface CashbookClosing {
   id: string;
-  office_id: string;
+  organization_id: string;
   closing_date: string;
   opening_cash_paisa: number;
   cash_received_paisa: number;

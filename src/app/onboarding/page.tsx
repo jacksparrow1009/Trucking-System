@@ -12,8 +12,8 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"create" | "join">("create");
 
-  // Create office form
-  const [officeName, setOfficeName] = useState("");
+  // Create organization form
+  const [orgName, setOrgName] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [addaLocation, setAddaLocation] = useState("Maripur Truck Adda, Karachi");
   const [phone, setPhone] = useState("");
@@ -27,16 +27,16 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleCreateOffice(e: React.FormEvent) {
+  async function handleCreateOrganization(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSaving(true);
     try {
-      const res = await fetch("/api/offices", {
+      const res = await fetch("/api/organizations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: officeName,
+          name: orgName,
           owner_name: ownerName,
           adda_location: addaLocation,
           phone,
@@ -46,13 +46,13 @@ export default function OnboardingPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Could not create transport office");
+        setError(json.error ?? "Could not create transport organization");
         return;
       }
       router.push("/");
       router.refresh();
     } catch {
-      setError("Network error while creating office. Please retry.");
+      setError("Network error while creating organization. Please retry.");
     } finally {
       setSaving(false);
     }
@@ -63,7 +63,7 @@ export default function OnboardingPage() {
     setError(null);
     setSaving(true);
     try {
-      const res = await fetch("/api/offices/invitations", {
+      const res = await fetch("/api/organizations/invitations", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -79,7 +79,7 @@ export default function OnboardingPage() {
       router.push("/");
       router.refresh();
     } catch {
-      setError("Network error while joining office. Please retry.");
+      setError("Network error while joining organization. Please retry.");
     } finally {
       setSaving(false);
     }
@@ -91,7 +91,7 @@ export default function OnboardingPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold tracking-tight">Welcome to Maripur Adda TMS</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Create your private transport office workspace or join an existing office as staff.
+            Create your private transport organization workspace or join an existing organization as staff.
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export default function OnboardingPage() {
             }}
           >
             <Building2 className="h-4 w-4" />
-            Create Transport Office
+            Create Organization
           </Button>
           <Button
             type="button"
@@ -129,22 +129,22 @@ export default function OnboardingPage() {
         {mode === "create" ? (
           <Card>
             <CardHeader>
-              <CardTitle>New Transport Office</CardTitle>
+              <CardTitle>New Transport Organization</CardTitle>
               <CardDescription>
                 You will be registered as the Owner and can invite Munshi / Clerk staff next.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleCreateOffice} className="space-y-4">
+              <form onSubmit={handleCreateOrganization} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="officeName">Transport Company Name *</Label>
+                    <Label htmlFor="orgName">Organization / Transport Company Name *</Label>
                     <Input
-                      id="officeName"
+                      id="orgName"
                       required
                       placeholder="e.g. Sindh Star Goods Transport"
-                      value={officeName}
-                      onChange={(e) => setOfficeName(e.target.value)}
+                      value={orgName}
+                      onChange={(e) => setOrgName(e.target.value)}
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -158,7 +158,7 @@ export default function OnboardingPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="phone">Office Phone</Label>
+                    <Label htmlFor="phone">Contact Phone</Label>
                     <Input
                       id="phone"
                       placeholder="0300-2100456"
@@ -167,7 +167,7 @@ export default function OnboardingPage() {
                     />
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="addaLocation">Adda / Yard Location</Label>
+                    <Label htmlFor="addaLocation">Primary Adda / HQ Location</Label>
                     <Input
                       id="addaLocation"
                       value={addaLocation}
@@ -202,10 +202,10 @@ export default function OnboardingPage() {
                   {saving ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Creating Office...
+                      Creating Organization...
                     </>
                   ) : (
-                    "Create Office & Open Munshi Desk"
+                    "Create Organization & Open Munshi Desk"
                   )}
                 </Button>
               </form>
@@ -216,7 +216,7 @@ export default function OnboardingPage() {
             <CardHeader>
               <CardTitle>Accept Staff Invitation</CardTitle>
               <CardDescription>
-                Paste the invite code generated by your transport office Owner. Your email must match the invitation.
+                Paste the invite code generated by your organization Owner. Your email must match the invitation.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -245,10 +245,10 @@ export default function OnboardingPage() {
                   {saving ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Joining Office...
+                      Joining Organization...
                     </>
                   ) : (
-                    "Join Transport Office"
+                    "Join Organization"
                   )}
                 </Button>
               </form>

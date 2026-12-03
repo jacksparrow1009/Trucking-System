@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { ACTIVE_OFFICE_COOKIE, getApiOfficeContext } from "@/lib/office-context";
-import { createOfficeSchema, updateOfficeLabelsSchema } from "@/lib/validation";
+import { ACTIVE_ORG_COOKIE, getApiOrganizationContext } from "@/lib/org-context";
+import { createOrganizationSchema, updateOrganizationLabelsSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
@@ -15,16 +15,16 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
-  const parsed = createOfficeSchema.safeParse(body);
+  const parsed = createOrganizationSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid office details" },
+      { error: parsed.error.issues[0]?.message ?? "Invalid organization details" },
       { status: 400 }
     );
   }
 
   const v = parsed.data;
-  const { data: office, error } = await supabase.rpc("create_office_with_owner", {
+  const { data: organization, error } = await supabase.rpc("create_organization_with_owner", {
     p_name: v.name,
     p_adda_location: v.adda_location,
     p_phone: v.phone || null,
@@ -34,32 +34,32 @@ export async function POST(request: Request) {
     p_owner_name: v.owner_name,
   });
 
-  if (error || !office) {
+  if (error || !organization) {
     return NextResponse.json(
-      { error: error?.message ?? "Failed to create transport office" },
+      { error: error?.message ?? "Failed to create transport organization" },
       { status: 400 }
     );
   }
 
   const cookieStore = await cookies();
-  cookieStore.set(ACTIVE_OFFICE_COOKIE, office.id, {
+  cookieStore.set(ACTIVE_ORG_COOKIE, organization.id, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
   });
 
-  return NextResponse.json({ office }, { status: 201 });
+  return NextResponse.json({ organization }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
-  const auth = await getApiOfficeContext({ requireOwner: true });
+  const auth = await getApiOrganizationContext({ requireOwner: true });
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   const body = await request.json().catch(() => null);
-  const parsed = updateOfficeLabelsSchema.safeParse(body);
+  const parsed = updateOrganizationLabelsSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid settings payload" },
@@ -69,7 +69,7 @@ export async function PATCH(request: Request) {
 
   const v = parsed.data;
   const { data, error } = await auth.supabase
-    .from("offices")
+    .from("organizations")
     .update({
       name: v.name,
       adda_location: v.adda_location,
@@ -78,7 +78,7 @@ export async function PATCH(request: Request) {
       bilty_prefix: v.bilty_prefix.toUpperCase(),
       label_config: v.label_config,
     })
-    .eq("id", auth.ctx.office.id)
+    .eq("id", auth.ctx.organization.id)
     .select("*")
     .single();
 
@@ -86,5 +86,5 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
-  return NextResponse.json({ office: data });
+  return NextResponse.json({ organization: data });
 }

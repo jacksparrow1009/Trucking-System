@@ -128,7 +128,7 @@ export default function LoginPage() {
             </form>
 
             <p className="mt-4 text-center text-sm text-muted-foreground">
-              New transport office or invited clerk?{" "}
+              New transport organization or invited clerk?{" "}
               <Link href="/signup" className="font-semibold text-primary hover:underline">
                 Create account
               </Link>

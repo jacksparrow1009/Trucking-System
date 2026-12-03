@@ -118,12 +118,12 @@ export function TripExpenseForm({ tripId }: { tripId: string }) {
             onChange={(e) => setFundingSource(e.target.value as ExpenseFundingSource)}
           >
             <option value="driver_advance">From Driver Advance (Settles Advance)</option>
-            <option value="office_direct">Paid Directly by Office</option>
+            <option value="office_direct">Paid Directly by Organization</option>
           </Select>
         </div>
         {fundingSource === "office_direct" && (
           <div className="space-y-1">
-            <Label>Office Payment Method</Label>
+            <Label>Payment Method</Label>
             <Select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
               <option value="cash">Cash (Drawer)</option>
               <option value="bank_transfer">Bank Transfer</option>

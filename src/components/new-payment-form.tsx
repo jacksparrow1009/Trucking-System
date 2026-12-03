@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Loader2, RefreshCw, PlusCircle, Banknote } from "lucide-react";
+import { CheckCircle2, Loader2, RefreshCw, PlusCircle, Banknote, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PartyCombobox } from "@/components/party-combobox";
 import { formatDateKarachi, formatPkr, paisaToInputString, parsePkrToPaisa, todayKarachiDate } from "@/lib/format";
 import { generateIdempotencyKey } from "@/lib/utils";
 import type { Party, Payment, PaymentDirection, PaymentMethod, PaymentPurpose, Trip } from "@/lib/types";
@@ -40,8 +41,8 @@ const PURPOSE_DEFAULTS: Record<PaymentPurpose, { direction: PaymentDirection; la
   commission_receipt: { direction: "receipt", label: "Commission Receipt (Commission-Only Trip)" },
   driver_advance: { direction: "payout", label: "Driver Cash Advance (Owned Gaari Trip)" },
   driver_advance_return: { direction: "receipt", label: "Driver Unused Advance Returned (Owned Gaari)" },
-  trip_expense_direct: { direction: "payout", label: "Direct Trip Expense (Paid by Office)" },
-  office_expense: { direction: "payout", label: "General Office / Adda Expense" },
+  trip_expense_direct: { direction: "payout", label: "Direct Trip Expense (Paid by Organization)" },
+  office_expense: { direction: "payout", label: "General Adda / Organization Expense" },
   other: { direction: "receipt", label: "Other Cash / Bank Entry" },
 };
 
@@ -260,6 +261,12 @@ export function NewPaymentForm({
           )}
           <div className="flex flex-wrap gap-3">
             <Button asChild>
+              <Link href={`/payments/${p.id}/print`}>
+                <Printer className="h-4 w-4" />
+                Print / Save PDF Rasid
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/payments">View Payments Register</Link>
             </Button>
             {p.party_id && (
@@ -324,8 +331,8 @@ export function NewPaymentForm({
               disabled={purpose !== "other"}
               onChange={(e) => setDirection(e.target.value as PaymentDirection)}
             >
-              <option value="receipt">Received IN (to Office)</option>
-              <option value="payout">Paid OUT (from Office)</option>
+              <option value="receipt">Received IN (to Organization)</option>
+              <option value="payout">Paid OUT (from Organization)</option>
             </Select>
           </div>
 
@@ -376,26 +383,23 @@ export function NewPaymentForm({
                   ? "Driver (optional party link)"
                   : "Party / Customer"}
             </Label>
-            <Select
+            <PartyCombobox
               id="party"
+              parties={parties}
+              value={partyId}
+              showType
+              allowClear
               required={
                 purpose === "customer_freight" ||
                 purpose === "truck_hire_payment" ||
                 purpose === "commission_receipt"
               }
-              value={partyId}
-              onChange={(e) => {
-                setPartyId(e.target.value);
+              placeholder="Type party or truck owner name..."
+              onChange={(id) => {
+                setPartyId(id);
                 setAllocInputs({});
               }}
-            >
-              <option value="">Select party...</option>
-              {parties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.party_type.replace("_", " ")})
-                </option>
-              ))}
-            </Select>
+            />
           </div>
 
           <div className="space-y-1.5">

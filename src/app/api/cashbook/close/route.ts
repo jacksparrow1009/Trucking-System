@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { getApiOfficeContext } from "@/lib/office-context";
+import { getApiOrganizationContext } from "@/lib/org-context";
 import { closeCashbookSchema } from "@/lib/validation";
 import { computeDailyCashbook } from "@/lib/ledger/engine";
 import type { CashbookClosing, Payment } from "@/lib/types";
 
 export async function POST(request: Request) {
-  const auth = await getApiOfficeContext();
+  const auth = await getApiOrganizationContext();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -20,24 +20,24 @@ export async function POST(request: Request) {
   }
 
   const v = parsed.data;
-  const officeId = auth.ctx.office.id;
+  const orgId = auth.ctx.organization.id;
 
   const [{ data: payments }, { data: closings }] = await Promise.all([
     auth.supabase
       .from("payments")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .lte("payment_date", v.closing_date),
     auth.supabase
       .from("cashbook_closings")
       .select("*")
-      .eq("office_id", officeId)
+      .eq("organization_id", orgId)
       .lt("closing_date", v.closing_date),
   ]);
 
   const summary = computeDailyCashbook({
     targetDate: v.closing_date,
-    initialOpeningCashPaisa: auth.ctx.office.initial_opening_cash_paisa,
+    initialOpeningCashPaisa: auth.ctx.organization.initial_opening_cash_paisa,
     payments: (payments ?? []) as Payment[],
     closings: (closings ?? []) as CashbookClosing[],
   });
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   const { data: closing, error } = await auth.supabase
     .from("cashbook_closings")
     .insert({
-      office_id: officeId,
+      organization_id: orgId,
       closing_date: v.closing_date,
       opening_cash_paisa: summary.openingCashPaisa,
       cash_received_paisa: summary.cashReceivedPaisa,

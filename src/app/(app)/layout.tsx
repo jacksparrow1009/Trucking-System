@@ -1,4 +1,4 @@
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { AppShell } from "@/components/app-shell";
 
 export default async function AuthenticatedAppLayout({
@@ -6,21 +6,21 @@ export default async function AuthenticatedAppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
 
   return (
     <AppShell
-      officeName={ctx.office.name}
-      addaLocation={ctx.office.adda_location}
+      organizationName={ctx.organization.name}
+      addaLocation={ctx.organization.adda_location}
       userName={ctx.membership.full_name}
       role={ctx.role}
       labels={ctx.labels}
-      offices={ctx.memberships.map((m) => ({
-        id: m.office_id,
-        name: m.office.name,
+      organizations={ctx.memberships.map((m) => ({
+        id: m.organization_id,
+        name: m.organization.name,
         role: m.role,
       }))}
-      activeOfficeId={ctx.office.id}
+      activeOrganizationId={ctx.organization.id}
     >
       {children}
     </AppShell>

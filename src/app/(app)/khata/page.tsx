@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Banknote } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { formatPkr } from "@/lib/format";
 import {
   computeOwnedTripSettlement,
@@ -23,9 +23,9 @@ import type {
 export const dynamic = "force-dynamic";
 
 export default async function PartyKhataOverviewPage() {
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
 
   const [
     { data: partiesData },
@@ -36,13 +36,13 @@ export default async function PartyKhataOverviewPage() {
     { data: allocationsData },
     { data: expensesData },
   ] = await Promise.all([
-    supabase.from("parties").select("*").eq("office_id", officeId).order("name"),
-    supabase.from("bookings").select("*").eq("office_id", officeId),
-    supabase.from("trips").select("*").eq("office_id", officeId),
-    supabase.from("trip_bookings").select("*").eq("office_id", officeId).eq("is_active", true),
-    supabase.from("payments").select("*").eq("office_id", officeId),
-    supabase.from("payment_allocations").select("*").eq("office_id", officeId),
-    supabase.from("trip_expenses").select("*").eq("office_id", officeId),
+    supabase.from("parties").select("*").eq("organization_id", orgId).order("name"),
+    supabase.from("bookings").select("*").eq("organization_id", orgId),
+    supabase.from("trips").select("*").eq("organization_id", orgId),
+    supabase.from("trip_bookings").select("*").eq("organization_id", orgId).eq("is_active", true),
+    supabase.from("payments").select("*").eq("organization_id", orgId),
+    supabase.from("payment_allocations").select("*").eq("organization_id", orgId),
+    supabase.from("trip_expenses").select("*").eq("organization_id", orgId),
   ]);
 
   const parties = (partiesData ?? []) as Party[];

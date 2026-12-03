@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getApiOfficeContext } from "@/lib/office-context";
+import { getApiOrganizationContext } from "@/lib/org-context";
 import { createBiltySchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
-  const auth = await getApiOfficeContext();
+  const auth = await getApiOrganizationContext();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
   const v = parsed.data;
   const { data, error } = await auth.supabase.rpc("create_bilty_atomic", {
-    p_office_id: auth.ctx.office.id,
+    p_organization_id: auth.ctx.organization.id,
     p_idempotency_key: v.idempotency_key,
     p_booking_date: v.booking_date,
     p_sender_party_id: v.sender_party_id,

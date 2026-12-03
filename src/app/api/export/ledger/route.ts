@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getApiOfficeContext } from "@/lib/office-context";
+import { getApiOrganizationContext } from "@/lib/org-context";
 import { formatDateKarachi, formatPkr } from "@/lib/format";
 import { formatMethodLabel, formatPurposeLabel } from "@/lib/ledger/engine";
 import type { Booking, Party, Payment, Trip } from "@/lib/types";
@@ -13,30 +13,30 @@ function csvCell(value: string | number | null | undefined): string {
 }
 
 export async function GET() {
-  const auth = await getApiOfficeContext({ requireOwner: true });
+  const auth = await getApiOrganizationContext({ requireOwner: true });
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  const officeId = auth.ctx.office.id;
+  const orgId = auth.ctx.organization.id;
 
   const [{ data: parties }, { data: bookings }, { data: trips }, { data: payments }] =
     await Promise.all([
-      auth.supabase.from("parties").select("*").eq("office_id", officeId),
+      auth.supabase.from("parties").select("*").eq("organization_id", orgId),
       auth.supabase
         .from("bookings")
         .select("*")
-        .eq("office_id", officeId)
+        .eq("organization_id", orgId)
         .order("booking_date", { ascending: true }),
       auth.supabase
         .from("trips")
         .select("*")
-        .eq("office_id", officeId)
+        .eq("organization_id", orgId)
         .order("trip_date", { ascending: true }),
       auth.supabase
         .from("payments")
         .select("*")
-        .eq("office_id", officeId)
+        .eq("organization_id", orgId)
         .order("payment_date", { ascending: true })
         .order("created_at", { ascending: true }),
     ]);
@@ -114,7 +114,7 @@ export async function GET() {
   }
 
   const csv = rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
-  const safeName = auth.ctx.office.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  const safeName = auth.ctx.organization.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
 
   return new NextResponse(csv, {
     status: 200,

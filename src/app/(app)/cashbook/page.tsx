@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Banknote, CheckCircle2 } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireOfficeContext } from "@/lib/office-context";
+import { requireOrganizationContext } from "@/lib/org-context";
 import { formatDateKarachi, formatDateTimeKarachi, formatPkr, todayKarachiDate } from "@/lib/format";
 import {
   computeDailyCashbook,
@@ -22,27 +22,27 @@ export default async function CashbookPage({
 }: {
   searchParams: Promise<{ date?: string }>;
 }) {
-  const ctx = await requireOfficeContext();
+  const ctx = await requireOrganizationContext();
   const params = await searchParams;
   const targetDate =
     params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : todayKarachiDate();
 
   const supabase = await createServerSupabaseClient();
-  const officeId = ctx.office.id;
+  const orgId = ctx.organization.id;
 
   const [{ data: paymentsData }, { data: closingsData }, { data: partiesData }] =
     await Promise.all([
       supabase
         .from("payments")
         .select("*")
-        .eq("office_id", officeId)
+        .eq("organization_id", orgId)
         .lte("payment_date", targetDate),
       supabase
         .from("cashbook_closings")
         .select("*")
-        .eq("office_id", officeId)
+        .eq("organization_id", orgId)
         .order("closing_date", { ascending: false }),
-      supabase.from("parties").select("*").eq("office_id", officeId),
+      supabase.from("parties").select("*").eq("organization_id", orgId),
     ]);
 
   const payments = (paymentsData ?? []) as Payment[];
@@ -51,7 +51,7 @@ export default async function CashbookPage({
 
   const summary = computeDailyCashbook({
     targetDate,
-    initialOpeningCashPaisa: ctx.office.initial_opening_cash_paisa,
+    initialOpeningCashPaisa: ctx.organization.initial_opening_cash_paisa,
     payments,
     closings,
   });
@@ -206,7 +206,7 @@ export default async function CashbookPage({
                       <tr key={p.id} className={p.is_reversal ? "bg-red-50/40" : ""}>
                         <td className="px-4 py-2.5 font-mono font-semibold">{p.receipt_number}</td>
                         <td className="px-4 py-2.5">
-                          <span className="font-medium">{party?.name ?? "Office"}</span> ·{" "}
+                          <span className="font-medium">{party?.name ?? "Organization"}</span> ·{" "}
                           <span className="text-muted-foreground">
                             {formatPurposeLabel(p.purpose)}
                           </span>
@@ -232,14 +232,24 @@ export default async function CashbookPage({
 
       {/* Non-Cash Bank / Digital Movements (Clearly Excluded from Drawer) */}
       <Card>
-        <CardHeader>
-          <CardTitle>
-            Non-Cash Movements Today ({summary.nonCashTransactions.length}) — Excluded from Drawer
-          </CardTitle>
-          <CardDescription>
-            Bank transfers, cheques, and mobile wallets update Party Khata and Truck Owner Dues
-            without changing cash in the drawer.
-          </CardDescription>
+        <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle>
+              Non-Cash Movements Today ({summary.nonCashTransactions.length}) — Excluded from Drawer
+            </CardTitle>
+            <CardDescription>
+              Bank transfers, cheques, and mobile wallets update Party Khata and Truck Owner Dues
+              without changing cash in the drawer.
+            </CardDescription>
+          </div>
+          <div className="tabular-nums flex flex-wrap gap-3 text-xs font-semibold">
+            <span className="rounded bg-emerald-50 px-2.5 py-1 text-emerald-800">
+              Bank/Digital In: {formatPkr(summary.nonCashReceivedPaisa)}
+            </span>
+            <span className="rounded bg-red-50 px-2.5 py-1 text-red-800">
+              Bank/Digital Out: {formatPkr(summary.nonCashPaidPaisa)}
+            </span>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           {summary.nonCashTransactions.length === 0 ? (
@@ -264,7 +274,7 @@ export default async function CashbookPage({
                       <tr key={p.id}>
                         <td className="px-4 py-2.5 font-mono font-semibold">{p.receipt_number}</td>
                         <td className="px-4 py-2.5">
-                          <span className="font-medium">{party?.name ?? "Office"}</span> ·{" "}
+                          <span className="font-medium">{party?.name ?? "Organization"}</span> ·{" "}
                           <span className="text-muted-foreground">
                             {formatPurposeLabel(p.purpose)}
                           </span>
@@ -284,6 +294,78 @@ export default async function CashbookPage({
                       </tr>
                     );
                   })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Past Daily Cashbook Closings History */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Cashbook Closings History</CardTitle>
+          <CardDescription>
+            Audit past drawer counts and shortages/excesses across days. Click any date to inspect.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          {closings.length === 0 ? (
+            <p className="p-6 text-sm text-muted-foreground">
+              No days have been closed yet. Close today&apos;s drawer above to start your closing
+              history.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3">Closing Date</th>
+                    <th className="px-4 py-3 text-right">Opening</th>
+                    <th className="px-4 py-3 text-right">Expected</th>
+                    <th className="px-4 py-3 text-right">Actual Count</th>
+                    <th className="px-4 py-3 text-right">Difference</th>
+                    <th className="px-4 py-3">Notes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {closings.slice(0, 14).map((c) => (
+                    <tr key={c.id} className="hover:bg-muted/30">
+                      <td className="whitespace-nowrap px-4 py-2.5">
+                        <Link
+                          href={`/cashbook?date=${c.closing_date}`}
+                          className="font-semibold text-primary hover:underline"
+                        >
+                          {formatDateKarachi(c.closing_date)}
+                        </Link>
+                      </td>
+                      <td className="tabular-nums px-4 py-2.5 text-right">
+                        {formatPkr(c.opening_cash_paisa)}
+                      </td>
+                      <td className="tabular-nums px-4 py-2.5 text-right">
+                        {formatPkr(c.expected_closing_paisa)}
+                      </td>
+                      <td className="tabular-nums px-4 py-2.5 text-right font-semibold">
+                        {formatPkr(c.actual_count_paisa)}
+                      </td>
+                      <td className="tabular-nums px-4 py-2.5 text-right font-bold">
+                        <span
+                          className={
+                            c.difference_paisa === 0
+                              ? "text-emerald-700"
+                              : c.difference_paisa < 0
+                                ? "text-destructive"
+                                : "text-amber-700"
+                          }
+                        >
+                          {formatPkr(c.difference_paisa, { showSign: true })}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-muted-foreground">
+                        {c.notes ?? "—"}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
