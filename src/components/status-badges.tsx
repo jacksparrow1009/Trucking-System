@@ -1,50 +1,79 @@
 import { Badge } from "@/components/ui/badge";
+import { getDictionary, type Locale } from "@/lib/i18n/translations";
 import type { DeliveryStatus, PaymentStatus, TripArrangement, TripStatus } from "@/lib/types";
 
-export function DeliveryStatusBadge({ status }: { status: DeliveryStatus }) {
+export function DeliveryStatusBadge({
+  status,
+  locale = "en",
+}: {
+  status: DeliveryStatus;
+  locale?: Locale;
+}) {
+  const s = getDictionary(locale).status;
   switch (status) {
     case "booked":
-      return <Badge variant="secondary">Booked (At Adda)</Badge>;
+      return <Badge variant="secondary">{s.booked}</Badge>;
     case "in_transit":
-      return <Badge variant="info">In Transit</Badge>;
+      return <Badge variant="info">{s.inTransit}</Badge>;
     case "delivered":
-      return <Badge variant="success">Delivered</Badge>;
+      return <Badge variant="success">{s.delivered}</Badge>;
     case "cancelled":
-      return <Badge variant="destructive">Cancelled</Badge>;
+      return <Badge variant="destructive">{s.cancelled}</Badge>;
   }
 }
 
-export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
+export function PaymentStatusBadge({
+  status,
+  locale = "en",
+}: {
+  status: PaymentStatus;
+  locale?: Locale;
+}) {
+  const s = getDictionary(locale).status;
   switch (status) {
     case "paid":
-      return <Badge variant="success">Paid</Badge>;
+      return <Badge variant="success">{s.paid}</Badge>;
     case "partial":
-      return <Badge variant="warning">Partial</Badge>;
+      return <Badge variant="warning">{s.partial}</Badge>;
     case "unpaid":
-      return <Badge variant="destructive">Unpaid</Badge>;
+      return <Badge variant="destructive">{s.unpaid}</Badge>;
     case "commission_direct":
-      return <Badge variant="outline">Direct to Malik (Comm.)</Badge>;
+      return <Badge variant="outline">{s.commissionDirect}</Badge>;
   }
 }
 
-export function ArrangementBadge({ arrangement }: { arrangement: TripArrangement }) {
+export function ArrangementBadge({
+  arrangement,
+  locale = "en",
+}: {
+  arrangement: TripArrangement;
+  locale?: Locale;
+}) {
+  const s = getDictionary(locale).status;
   switch (arrangement) {
     case "owned":
-      return <Badge variant="default">Owned Gaari</Badge>;
+      return <Badge variant="default">{s.ownedTruck}</Badge>;
     case "hired":
-      return <Badge variant="warning">Hired Gaari</Badge>;
+      return <Badge variant="warning">{s.hiredTruck}</Badge>;
     case "commission":
-      return <Badge variant="info">Commission Only</Badge>;
+      return <Badge variant="info">{s.commissionOnly}</Badge>;
   }
 }
 
-export function TripStatusBadge({ status }: { status: TripStatus }) {
+export function TripStatusBadge({
+  status,
+  locale = "en",
+}: {
+  status: TripStatus;
+  locale?: Locale;
+}) {
+  const s = getDictionary(locale).status;
   switch (status) {
     case "dispatched":
-      return <Badge variant="info">Dispatched</Badge>;
+      return <Badge variant="info">{s.dispatched}</Badge>;
     case "completed":
-      return <Badge variant="success">All Delivered</Badge>;
+      return <Badge variant="success">{s.allDelivered}</Badge>;
     case "cancelled":
-      return <Badge variant="destructive">Cancelled</Badge>;
+      return <Badge variant="destructive">{s.cancelled}</Badge>;
   }
 }

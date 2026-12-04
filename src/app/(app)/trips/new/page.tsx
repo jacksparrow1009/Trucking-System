@@ -55,10 +55,8 @@ export default async function NewTripPage({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dispatch a Gaari</h1>
-        <p className="text-sm text-muted-foreground">
-          Pick a saved gaari to auto-fill driver &amp; Malik, or enter any gaari number manually.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{ctx.t.trips.newTitle}</h1>
+        <p className="text-sm text-muted-foreground">{ctx.t.trips.newDesc}</p>
       </div>
       <NewTripForm
         initialParties={parties}

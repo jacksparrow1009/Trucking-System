@@ -19,10 +19,8 @@ export default async function PartiesPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Parties &amp; Contacts</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage senders, receivers, account customers, truck owners (Maliks), and drivers.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{ctx.t.directories.partiesTitle}</h1>
+        <p className="text-sm text-muted-foreground">{ctx.t.directories.partiesDesc}</p>
       </div>
       <PartiesManager initialParties={(data ?? []) as Party[]} />
     </div>

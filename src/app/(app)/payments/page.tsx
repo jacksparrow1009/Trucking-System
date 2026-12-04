@@ -81,20 +81,19 @@ export default async function PaymentsRegisterPage() {
     }
   }
 
+  const { t } = ctx;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Payments &amp; Receipts</h1>
-          <p className="text-sm text-muted-foreground">
-            Posted financial history is preserved. Corrections require an Owner-approved linked
-            reversal.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{t.payments.title}</h1>
+          <p className="text-sm text-muted-foreground">{t.payments.desc}</p>
         </div>
         <Button asChild size="lg">
           <Link href="/payments/new">
             <PlusCircle className="h-5 w-5" />
-            Record Payment
+            {t.payments.recordPaymentBtn}
           </Link>
         </Button>
       </div>
@@ -103,19 +102,19 @@ export default async function PaymentsRegisterPage() {
         <CardContent className="p-0">
           {payments.length === 0 ? (
             <div className="p-8 text-center text-sm text-muted-foreground">
-              No payments or receipts recorded yet.
+              {t.payments.noPayments}
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-start text-sm">
                 <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-3">Receipt # / Date</th>
-                    <th className="px-4 py-3">Party &amp; Purpose</th>
-                    <th className="px-4 py-3">Method</th>
-                    <th className="px-4 py-3 text-right">Amount</th>
-                    <th className="px-4 py-3">Allocation / Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3 text-start">{t.payments.receiptDate}</th>
+                    <th className="px-4 py-3 text-start">{t.payments.partyPurpose}</th>
+                    <th className="px-4 py-3 text-start">{t.payments.method}</th>
+                    <th className="px-4 py-3 text-end">{t.common.amount}</th>
+                    <th className="px-4 py-3 text-start">{t.payments.allocationStatus}</th>
+                    <th className="px-4 py-3 text-end">{t.common.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">

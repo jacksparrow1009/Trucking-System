@@ -36,6 +36,12 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.font-urdu {
+  font-family: var(--font-urdu), system-ui, -apple-system, sans-serif;
 }
 
 @media print {

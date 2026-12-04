@@ -29,11 +29,8 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Organization, Staff &amp; Labels</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage your transport organization, staff permissions, printable document wording, and
-          ledger exports.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{ctx.t.directories.settingsTitle}</h1>
+        <p className="text-sm text-muted-foreground">{ctx.t.directories.settingsDesc}</p>
       </div>
       <SettingsForms
         organization={ctx.organization}

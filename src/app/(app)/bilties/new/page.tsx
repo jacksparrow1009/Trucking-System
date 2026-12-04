@@ -19,10 +19,8 @@ export default async function NewBiltyPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">New {ctx.labels.bilty}</h1>
-        <p className="text-sm text-muted-foreground">
-          A unique {ctx.labels.biltyNumber} is issued atomically when the server confirms your booking.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{ctx.t.bilties.newTitle}</h1>
+        <p className="text-sm text-muted-foreground">{ctx.t.bilties.newDesc}</p>
       </div>
       <NewBiltyForm initialParties={(parties ?? []) as Party[]} labels={ctx.labels} />
     </div>

@@ -80,19 +80,19 @@ export default async function BiltiesRegisterPage({
     );
   });
 
+  const { t, locale } = ctx;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{ctx.labels.bilties} Register</h1>
-          <p className="text-sm text-muted-foreground">
-            Search by {ctx.labels.biltyNumber}, party, {ctx.labels.gaariNumber}, destination, or date.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{t.bilties.registerTitle}</h1>
+          <p className="text-sm text-muted-foreground">{t.bilties.registerDesc}</p>
         </div>
         <Button asChild size="lg">
           <Link href="/bilties/new">
             <PlusCircle className="h-5 w-5" />
-            New {ctx.labels.bilty}
+            {t.nav.newBilty}
           </Link>
         </Button>
       </div>
@@ -102,12 +102,12 @@ export default async function BiltiesRegisterPage({
         <CardContent className="p-4">
           <form method="GET" className="grid gap-3 sm:grid-cols-4">
             <div className="relative sm:col-span-2">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 name="q"
                 defaultValue={params.q ?? ""}
-                placeholder={`${ctx.labels.biltyNumber}, party, ${ctx.labels.gaariNumber}, city...`}
-                className="pl-9"
+                placeholder={t.dashboard.searchPlaceholder}
+                className="ps-9"
               />
             </div>
             <Input name="date" type="date" defaultValue={filterDate} />
@@ -117,12 +117,12 @@ export default async function BiltiesRegisterPage({
                 defaultValue={filterStatus}
                 className="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
               >
-                <option value="">All Statuses</option>
-                <option value="booked">Booked</option>
-                <option value="in_transit">In Transit</option>
-                <option value="delivered">Delivered</option>
+                <option value="">{t.bilties.allStatuses}</option>
+                <option value="booked">{t.status.booked}</option>
+                <option value="in_transit">{t.status.inTransit}</option>
+                <option value="delivered">{t.status.delivered}</option>
               </select>
-              <Button type="submit">Filter</Button>
+              <Button type="submit">{t.common.filter}</Button>
             </div>
           </form>
         </CardContent>
@@ -132,21 +132,19 @@ export default async function BiltiesRegisterPage({
       <Card>
         <CardContent className="p-0">
           {filtered.length === 0 ? (
-            <div className="p-8 text-center text-sm text-muted-foreground">
-              No {ctx.labels.bilties.toLowerCase()} match your search.
-            </div>
+            <div className="p-8 text-center text-sm text-muted-foreground">{t.bilties.noMatch}</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-start text-sm">
                 <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-3">{ctx.labels.biltyNumber} / Date</th>
-                    <th className="px-4 py-3">Sender → Receiver (Payer)</th>
-                    <th className="px-4 py-3">Route &amp; Maal</th>
-                    <th className="px-4 py-3">{ctx.labels.gaariNumber}</th>
-                    <th className="px-4 py-3 text-right">Freight / Paid / Due</th>
-                    <th className="px-4 py-3 text-right">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3 text-start">{t.bilties.biltyNoDate}</th>
+                    <th className="px-4 py-3 text-start">{t.bilties.senderReceiverPayer}</th>
+                    <th className="px-4 py-3 text-start">{t.bilties.routeGoods}</th>
+                    <th className="px-4 py-3 text-start">{t.bilties.gaariNo}</th>
+                    <th className="px-4 py-3 text-end">{t.bilties.freightPaidDue}</th>
+                    <th className="px-4 py-3 text-end">{t.common.status}</th>
+                    <th className="px-4 py-3 text-end">{t.common.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -161,7 +159,8 @@ export default async function BiltiesRegisterPage({
                         <td className="px-4 py-3 align-top">
                           <Link
                             href={`/bilties/${b.id}`}
-                            className="font-semibold text-primary hover:underline"
+                            dir="ltr"
+                            className="inline-block font-semibold text-primary hover:underline"
                           >
                             {b.bilty_number}
                           </Link>
@@ -174,7 +173,6 @@ export default async function BiltiesRegisterPage({
                             {sender?.name ?? "—"} → {receiver?.name ?? "—"}
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            Payer:{" "}
                             <Link
                               href={`/khata/${b.payer_party_id}`}
                               className="underline hover:text-primary"
@@ -195,41 +193,49 @@ export default async function BiltiesRegisterPage({
                           {trip ? (
                             <Link
                               href={`/trips/${trip.id}`}
-                              className="font-mono text-xs font-semibold hover:text-primary hover:underline"
+                              dir="ltr"
+                              className="inline-block font-mono text-xs font-semibold hover:text-primary hover:underline"
                             >
                               {trip.truck_number}
                             </Link>
                           ) : (
-                            <span className="text-xs text-muted-foreground">Not dispatched</span>
+                            <span className="text-xs text-muted-foreground">
+                              {t.dashboard.unassigned}
+                            </span>
                           )}
                         </td>
-                        <td className="tabular-nums px-4 py-3 text-right align-top">
-                          <div className="font-semibold">{formatPkr(b.agreed_freight_paisa)}</div>
+                        <td className="px-4 py-3 text-end align-top">
+                          <div className="tabular-nums font-semibold">
+                            {formatPkr(b.agreed_freight_paisa)}
+                          </div>
                           {!bal.isCommissionOnly && (
                             <div className="text-xs text-muted-foreground">
-                              Paid {formatPkr(bal.allocatedPaisa)} ·{" "}
+                              <span className="tabular-nums">{formatPkr(bal.allocatedPaisa)}</span> ·{" "}
                               <span
                                 className={
-                                  bal.balanceDuePaisa > 0 ? "font-semibold text-amber-700" : "text-emerald-700"
+                                  bal.balanceDuePaisa > 0
+                                    ? "font-semibold text-amber-700"
+                                    : "text-emerald-700"
                                 }
                               >
-                                Due {formatPkr(bal.balanceDuePaisa)}
+                                {t.dashboard.due}{" "}
+                                <span className="tabular-nums">{formatPkr(bal.balanceDuePaisa)}</span>
                               </span>
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right align-top">
+                        <td className="px-4 py-3 text-end align-top">
                           <div className="flex flex-col items-end gap-1">
-                            <DeliveryStatusBadge status={b.delivery_status} />
-                            <PaymentStatusBadge status={bal.paymentStatus} />
+                            <DeliveryStatusBadge status={b.delivery_status} locale={locale} />
+                            <PaymentStatusBadge status={bal.paymentStatus} locale={locale} />
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right align-top">
+                        <td className="px-4 py-3 text-end align-top">
                           <div className="flex justify-end gap-1">
                             <Button asChild size="sm" variant="outline">
-                              <Link href={`/bilties/${b.id}`}>Open</Link>
+                              <Link href={`/bilties/${b.id}`}>{t.common.open}</Link>
                             </Button>
-                            <Button asChild size="icon" variant="ghost" title="Print Bilty">
+                            <Button asChild size="icon" variant="ghost" title={t.common.printPdf}>
                               <Link href={`/bilties/${b.id}/print`}>
                                 <Printer className="h-4 w-4" />
                               </Link>

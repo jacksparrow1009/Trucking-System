@@ -57,31 +57,29 @@ export default async function CashbookPage({
   });
 
   const existingClosing = closings.find((c) => c.closing_date === targetDate) ?? null;
+  const { t } = ctx;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            {ctx.labels.cashbook} — {formatDateKarachi(targetDate)}
+            {t.cashbook.title} — {formatDateKarachi(targetDate)}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            &ldquo;How much cash should be in the drawer tonight?&rdquo; Bank transfers stay out of
-            the drawer total.
-          </p>
+          <p className="text-sm text-muted-foreground">{t.cashbook.desc}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <form method="GET" className="flex items-center gap-2">
             <Input name="date" type="date" defaultValue={targetDate} className="w-40" />
             <Button type="submit" variant="outline">
-              Go
+              {t.cashbook.go}
             </Button>
           </form>
           <Button asChild>
             <Link href="/payments/new">
               <Banknote className="h-4 w-4" />
-              Record Entry
+              {t.cashbook.recordEntry}
             </Link>
           </Button>
         </div>
@@ -91,7 +89,7 @@ export default async function CashbookPage({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Opening Cash</CardDescription>
+            <CardDescription>{t.cashbook.openingCash}</CardDescription>
             <CardTitle className="tabular-nums text-2xl">
               {formatPkr(summary.openingCashPaisa)}
             </CardTitle>
@@ -99,7 +97,7 @@ export default async function CashbookPage({
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Cash Received (+)</CardDescription>
+            <CardDescription>{t.cashbook.cashReceived}</CardDescription>
             <CardTitle className="tabular-nums text-2xl text-emerald-700">
               {formatPkr(summary.cashReceivedPaisa)}
             </CardTitle>
@@ -107,7 +105,7 @@ export default async function CashbookPage({
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Cash Paid (−)</CardDescription>
+            <CardDescription>{t.cashbook.cashPaid}</CardDescription>
             <CardTitle className="tabular-nums text-2xl text-red-700">
               {formatPkr(summary.cashPaidPaisa)}
             </CardTitle>
@@ -116,7 +114,7 @@ export default async function CashbookPage({
         <Card className="border-primary/40 bg-primary/[0.04]">
           <CardHeader className="pb-2">
             <CardDescription className="font-semibold text-primary">
-              Expected Closing Cash
+              {t.cashbook.expectedClosing}
             </CardDescription>
             <CardTitle className="tabular-nums text-2xl text-primary">
               {formatPkr(summary.expectedClosingPaisa)}
@@ -128,10 +126,8 @@ export default async function CashbookPage({
       {/* Close the Drawer Panel */}
       <Card>
         <CardHeader>
-          <CardTitle>Nightly Cash Drawer Count &amp; Closing</CardTitle>
-          <CardDescription>
-            Compare counted notes against expected closing cash to record any shortage or excess.
-          </CardDescription>
+          <CardTitle>{t.cashbook.nightlyCountTitle}</CardTitle>
+          <CardDescription>{t.cashbook.nightlyCountDesc}</CardDescription>
         </CardHeader>
         <CardContent>
           {existingClosing ? (
@@ -180,8 +176,10 @@ export default async function CashbookPage({
       {/* Cash Drawer Entries */}
       <Card>
         <CardHeader>
-          <CardTitle>Cash Drawer Transactions ({summary.cashTransactions.length})</CardTitle>
-          <CardDescription>Only Cash entries included in drawer totals above.</CardDescription>
+          <CardTitle>
+            {t.cashbook.cashTxTitle} ({summary.cashTransactions.length})
+          </CardTitle>
+          <CardDescription>{t.cashbook.cashTxDesc}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {summary.cashTransactions.length === 0 ? (
@@ -235,12 +233,9 @@ export default async function CashbookPage({
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>
-              Non-Cash Movements Today ({summary.nonCashTransactions.length}) — Excluded from Drawer
+              {t.cashbook.nonCashTitle} ({summary.nonCashTransactions.length})
             </CardTitle>
-            <CardDescription>
-              Bank transfers, cheques, and mobile wallets update Party Khata and Truck Owner Dues
-              without changing cash in the drawer.
-            </CardDescription>
+            <CardDescription>{t.cashbook.nonCashDesc}</CardDescription>
           </div>
           <div className="tabular-nums flex flex-wrap gap-3 text-xs font-semibold">
             <span className="rounded bg-emerald-50 px-2.5 py-1 text-emerald-800">
@@ -304,10 +299,8 @@ export default async function CashbookPage({
       {/* Past Daily Cashbook Closings History */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Cashbook Closings History</CardTitle>
-          <CardDescription>
-            Audit past drawer counts and shortages/excesses across days. Click any date to inspect.
-          </CardDescription>
+          <CardTitle>{t.cashbook.historyTitle}</CardTitle>
+          <CardDescription>{t.cashbook.historyDesc}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {closings.length === 0 ? (

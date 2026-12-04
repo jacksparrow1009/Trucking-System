@@ -129,54 +129,56 @@ export default async function MunshiDeskPage() {
   const inTransitCount = bookings.filter((b) => b.delivery_status === "in_transit").length;
   const bookedWaitingCount = bookings.filter((b) => b.delivery_status === "booked").length;
   const recentBookings = bookings.slice(0, 8);
+  const { t, locale } = ctx;
+  const isUrdu = locale === "ur";
 
   return (
     <div className="space-y-6">
       {/* Header + Primary Action */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Munshi Desk</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t.dashboard.title}</h1>
           <p className="text-sm text-muted-foreground">
-            {ctx.organization.name} · Today: {formatDateKarachi(today)} (Karachi)
+            {ctx.organization.name} · {t.common.today}: {formatDateKarachi(today)}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild size="lg">
             <Link href="/bilties/new">
               <PlusCircle className="h-5 w-5" />
-              New {ctx.labels.bilty}
+              {isUrdu ? t.nav.newBilty : `New ${ctx.labels.bilty}`}
             </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link href="/payments/new">
               <Banknote className="h-4 w-4" />
-              Record Payment
+              {t.dashboard.recordPayment}
             </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link href="/trips/new">
               <Truck className="h-4 w-4" />
-              Dispatch Gaari
+              {t.dashboard.dispatchTruck}
             </Link>
           </Button>
         </div>
       </div>
 
-      {/* Question 1: Quick Search Bar ("Where is this party's maal, and which gaari carried it?") */}
+      {/* Question 1: Quick Search Bar */}
       <Card className="border-primary/30 bg-primary/[0.03]">
         <CardContent className="p-4">
           <form action="/bilties" method="GET" className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
               <input
                 name="q"
                 type="search"
-                placeholder={`Find maal: search by ${ctx.labels.biltyNumber}, party name, ${ctx.labels.gaariNumber}, or destination...`}
-                className="flex h-10 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                placeholder={t.dashboard.searchPlaceholder}
+                className="flex h-10 w-full rounded-md border border-input bg-card pe-3 ps-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
             <Button type="submit" variant="secondary">
-              Search Maal &amp; Gaari
+              {t.dashboard.searchButton}
             </Button>
           </form>
         </CardContent>
@@ -187,23 +189,23 @@ export default async function MunshiDeskPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center justify-between">
-              <span>Maal &amp; Gaari Status</span>
+              <span>{t.dashboard.maalGaariStatus}</span>
               <Truck className="h-4 w-4 text-primary" />
             </CardDescription>
-            <CardTitle className="tabular-nums text-2xl">
-              {inTransitCount} In Transit
+            <CardTitle className="text-2xl">
+              <span className="tabular-nums">{inTransitCount}</span> {t.dashboard.inTransitCount}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p className="text-muted-foreground">
-              {bookedWaitingCount} booked at adda waiting for dispatch
+              {bookedWaitingCount} {t.dashboard.waitingAtAdda}
             </p>
             <Link
               href="/trips"
               className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
             >
-              Open Trips &amp; Confirm Delivery
-              <ArrowRight className="h-3.5 w-3.5" />
+              {t.dashboard.openTripsDeliveries}
+              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
             </Link>
           </CardContent>
         </Card>
@@ -211,7 +213,7 @@ export default async function MunshiDeskPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center justify-between">
-              <span>{ctx.labels.partyKhata} Receivable</span>
+              <span>{t.dashboard.khataReceivable}</span>
               <BookOpen className="h-4 w-4 text-amber-600" />
             </CardDescription>
             <CardTitle className="tabular-nums text-2xl text-amber-700">
@@ -220,7 +222,7 @@ export default async function MunshiDeskPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p className="text-muted-foreground">
-              {ctx.labels.truckOwnerDues}:{" "}
+              {t.dashboard.truckOwnerDues}:{" "}
               <span className="tabular-nums font-semibold text-foreground">
                 {formatPkr(totalTruckOwnerDuePaisa)}
               </span>
@@ -229,8 +231,8 @@ export default async function MunshiDeskPage() {
               href="/khata"
               className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
             >
-              View Party Khata &amp; Owner Dues
-              <ArrowRight className="h-3.5 w-3.5" />
+              {t.dashboard.viewKhataOwnerDues}
+              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
             </Link>
           </CardContent>
         </Card>
@@ -238,7 +240,7 @@ export default async function MunshiDeskPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center justify-between">
-              <span>Expected Cash in Drawer Tonight</span>
+              <span>{t.dashboard.expectedCashTonight}</span>
               <Wallet className="h-4 w-4 text-emerald-700" />
             </CardDescription>
             <CardTitle className="tabular-nums text-2xl text-emerald-700">
@@ -246,16 +248,18 @@ export default async function MunshiDeskPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <p className="tabular-nums text-muted-foreground">
-              In: {formatPkr(cashbook.cashReceivedPaisa)} · Out:{" "}
-              {formatPkr(cashbook.cashPaidPaisa)}
+            <p className="text-muted-foreground">
+              {t.dashboard.cashIn}:{" "}
+              <span className="tabular-nums">{formatPkr(cashbook.cashReceivedPaisa)}</span> ·{" "}
+              {t.dashboard.cashOut}:{" "}
+              <span className="tabular-nums">{formatPkr(cashbook.cashPaidPaisa)}</span>
             </p>
             <Link
               href="/cashbook"
               className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
             >
-              Open {ctx.labels.cashbook} &amp; Close Drawer
-              <ArrowRight className="h-3.5 w-3.5" />
+              {t.dashboard.openCashbookClose}
+              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
             </Link>
           </CardContent>
         </Card>
@@ -266,39 +270,34 @@ export default async function MunshiDeskPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <div>
-              <CardTitle>Recent {ctx.labels.bilties}</CardTitle>
-              <CardDescription>
-                Where each party&apos;s maal is and which gaari carried it
-              </CardDescription>
+              <CardTitle>{t.dashboard.recentBilties}</CardTitle>
+              <CardDescription>{t.dashboard.recentBiltiesDesc}</CardDescription>
             </div>
             <Button asChild variant="outline" size="sm">
               <Link href="/bilties">
                 <ClipboardList className="h-4 w-4" />
-                All {ctx.labels.bilties}
+                {t.dashboard.allBilties}
               </Link>
             </Button>
           </CardHeader>
           <CardContent>
             {recentBookings.length === 0 ? (
               <div className="rounded-lg border border-dashed p-8 text-center">
-                <p className="text-sm font-medium">No {ctx.labels.bilties.toLowerCase()} yet.</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Start by creating your first booking.
-                </p>
+                <p className="text-sm font-medium">{t.bilties.noMatch}</p>
                 <Button asChild className="mt-4" size="sm">
-                  <Link href="/bilties/new">Create First {ctx.labels.bilty}</Link>
+                  <Link href="/bilties/new">{t.nav.newBilty}</Link>
                 </Button>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="w-full text-start text-sm">
                   <thead className="border-b text-xs uppercase text-muted-foreground">
                     <tr>
-                      <th className="py-2 pr-3">{ctx.labels.biltyNumber}</th>
-                      <th className="py-2 pr-3">Party / Route</th>
-                      <th className="py-2 pr-3">{ctx.labels.gaariNumber}</th>
-                      <th className="py-2 pr-3 text-right">Freight / Due</th>
-                      <th className="py-2 text-right">Status</th>
+                      <th className="py-2 pe-3 text-start">{t.bilties.biltyNoDate}</th>
+                      <th className="py-2 pe-3 text-start">{t.bilties.routeGoods}</th>
+                      <th className="py-2 pe-3 text-start">{t.bilties.gaariNo}</th>
+                      <th className="py-2 pe-3 text-end">{t.bilties.freightPaidDue}</th>
+                      <th className="py-2 text-end">{t.common.status}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -308,10 +307,11 @@ export default async function MunshiDeskPage() {
                       const bal = computeBiltyBalance(b, allocations, commissionBookingIds);
                       return (
                         <tr key={b.id} className="hover:bg-muted/40">
-                          <td className="py-3 pr-3 align-top">
+                          <td className="py-3 pe-3 align-top">
                             <Link
                               href={`/bilties/${b.id}`}
-                              className="font-semibold text-primary hover:underline"
+                              dir="ltr"
+                              className="inline-block font-semibold text-primary hover:underline"
                             >
                               {b.bilty_number}
                             </Link>
@@ -319,36 +319,44 @@ export default async function MunshiDeskPage() {
                               {formatDateKarachi(b.booking_date)}
                             </div>
                           </td>
-                          <td className="py-3 pr-3 align-top">
+                          <td className="py-3 pe-3 align-top">
                             <div className="font-medium">{payer?.name ?? "—"}</div>
                             <div className="text-xs text-muted-foreground">
                               {b.origin} → {b.destination} · {b.package_count} pkg
                             </div>
                           </td>
-                          <td className="py-3 pr-3 align-top">
+                          <td className="py-3 pe-3 align-top">
                             {trip ? (
                               <Link
                                 href={`/trips/${trip.id}`}
-                                className="font-mono text-xs font-semibold text-foreground hover:text-primary hover:underline"
+                                dir="ltr"
+                                className="inline-block font-mono text-xs font-semibold text-foreground hover:text-primary hover:underline"
                               >
                                 {trip.truck_number}
                               </Link>
                             ) : (
-                              <span className="text-xs text-muted-foreground">Unassigned</span>
+                              <span className="text-xs text-muted-foreground">
+                                {t.dashboard.unassigned}
+                              </span>
                             )}
                           </td>
-                          <td className="tabular-nums py-3 pr-3 text-right align-top">
-                            <div className="font-semibold">{formatPkr(b.agreed_freight_paisa)}</div>
+                          <td className="py-3 pe-3 text-end align-top">
+                            <div className="tabular-nums font-semibold">
+                              {formatPkr(b.agreed_freight_paisa)}
+                            </div>
                             {!bal.isCommissionOnly && bal.balanceDuePaisa > 0 && (
                               <div className="text-xs text-amber-700">
-                                Due {formatPkr(bal.balanceDuePaisa)}
+                                {t.dashboard.due}{" "}
+                                <span className="tabular-nums">
+                                  {formatPkr(bal.balanceDuePaisa)}
+                                </span>
                               </div>
                             )}
                           </td>
-                          <td className="py-3 text-right align-top">
+                          <td className="py-3 text-end align-top">
                             <div className="flex flex-col items-end gap-1">
-                              <DeliveryStatusBadge status={b.delivery_status} />
-                              <PaymentStatusBadge status={bal.paymentStatus} />
+                              <DeliveryStatusBadge status={b.delivery_status} locale={locale} />
+                              <PaymentStatusBadge status={bal.paymentStatus} locale={locale} />
                             </div>
                           </td>
                         </tr>
@@ -363,14 +371,12 @@ export default async function MunshiDeskPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Parties Owing Freight</CardTitle>
-            <CardDescription>Click a party to view full dated Khata</CardDescription>
+            <CardTitle>{t.dashboard.partiesOwingTitle}</CardTitle>
+            <CardDescription>{t.dashboard.partiesOwingDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             {customerDues.length === 0 ? (
-              <p className="py-4 text-sm text-muted-foreground">
-                No outstanding customer freight dues right now.
-              </p>
+              <p className="py-4 text-sm text-muted-foreground">{t.dashboard.noOutstandingDues}</p>
             ) : (
               <div className="divide-y">
                 {customerDues.slice(0, 8).map(({ party, balanceDuePaisa }) => (
@@ -379,7 +385,7 @@ export default async function MunshiDeskPage() {
                     href={`/khata/${party.id}`}
                     className="flex items-center justify-between py-2.5 text-sm hover:bg-muted/40"
                   >
-                    <div className="min-w-0 pr-2">
+                    <div className="min-w-0 pe-2">
                       <p className="truncate font-medium text-foreground">{party.name}</p>
                       {party.city && (
                         <p className="text-xs text-muted-foreground">{party.city}</p>

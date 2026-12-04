@@ -100,10 +100,8 @@ export default async function NewPaymentPage({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Record Payment / Receipt</h1>
-        <p className="text-sm text-muted-foreground">
-          Payments and bilty allocations are saved atomically with duplicate-retry protection.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{ctx.t.payments.newTitle}</h1>
+        <p className="text-sm text-muted-foreground">{ctx.t.payments.newDesc}</p>
       </div>
       <NewPaymentForm
         parties={(partiesData ?? []) as Party[]}

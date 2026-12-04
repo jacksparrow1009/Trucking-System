@@ -119,21 +119,19 @@ export default async function PartyKhataOverviewPage() {
     0
   );
 
+  const { t } = ctx;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            {ctx.labels.partyKhata} &amp; {ctx.labels.truckOwnerDues}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Customer receivables, truck-owner payables, and driver advances are tracked separately.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{t.khata.title}</h1>
+          <p className="text-sm text-muted-foreground">{t.khata.desc}</p>
         </div>
         <Button asChild size="lg">
           <Link href="/payments/new">
             <Banknote className="h-4 w-4" />
-            Record Payment
+            {t.payments.recordPaymentBtn}
           </Link>
         </Button>
       </div>
@@ -142,7 +140,7 @@ export default async function PartyKhataOverviewPage() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Total Customer Freight Receivable</CardDescription>
+            <CardDescription>{t.khata.totalCustomerReceivable}</CardDescription>
             <CardTitle className="tabular-nums text-2xl text-amber-700">
               {formatPkr(totalCustomerOwed)}
             </CardTitle>
@@ -150,7 +148,7 @@ export default async function PartyKhataOverviewPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Total {ctx.labels.truckOwnerDues} Payable</CardDescription>
+            <CardDescription>{t.khata.totalTruckOwnerPayable}</CardDescription>
             <CardTitle className="tabular-nums text-2xl text-sky-700">
               {formatPkr(totalTruckOwnerDue)}
             </CardTitle>
@@ -158,7 +156,7 @@ export default async function PartyKhataOverviewPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Outstanding Driver Cash Advances</CardDescription>
+            <CardDescription>{t.khata.outstandingDriverAdvances}</CardDescription>
             <CardTitle className="tabular-nums text-2xl">
               {formatPkr(totalDriverAdvancesOut)}
             </CardTitle>
@@ -169,25 +167,23 @@ export default async function PartyKhataOverviewPage() {
       {/* 1. Customer Khata Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Customer {ctx.labels.partyKhata}</CardTitle>
-          <CardDescription>
-            Click any party to view dated entries, running balance, and unallocated on-account receipts.
-          </CardDescription>
+          <CardTitle>{t.khata.customerKhataTitle}</CardTitle>
+          <CardDescription>{t.khata.customerKhataDesc}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {customerRows.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">No customer parties recorded yet.</p>
+            <p className="p-6 text-sm text-muted-foreground">{t.dashboard.noOutstandingDues}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-start text-sm">
                 <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-3">Party</th>
-                    <th className="px-4 py-3 text-right">Total Billed</th>
-                    <th className="px-4 py-3 text-right">Received</th>
-                    <th className="px-4 py-3 text-right">Unallocated (On Account)</th>
-                    <th className="px-4 py-3 text-right">Balance Owed</th>
-                    <th className="px-4 py-3 text-right">Action</th>
+                    <th className="px-4 py-3 text-start">{t.nav.parties}</th>
+                    <th className="px-4 py-3 text-end">{t.khata.totalBilled}</th>
+                    <th className="px-4 py-3 text-end">{t.khata.received}</th>
+                    <th className="px-4 py-3 text-end">{t.khata.onAccount}</th>
+                    <th className="px-4 py-3 text-end">{t.khata.balanceOwed}</th>
+                    <th className="px-4 py-3 text-end">{t.common.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -204,16 +200,16 @@ export default async function PartyKhataOverviewPage() {
                           <div className="text-xs text-muted-foreground">{party.city}</div>
                         )}
                       </td>
-                      <td className="tabular-nums px-4 py-3 text-right">
+                      <td className="tabular-nums px-4 py-3 text-end">
                         {formatPkr(khata.totalBilledPaisa)}
                       </td>
-                      <td className="tabular-nums px-4 py-3 text-right text-emerald-700">
+                      <td className="tabular-nums px-4 py-3 text-end text-emerald-700">
                         {formatPkr(khata.totalReceivedPaisa)}
                       </td>
-                      <td className="tabular-nums px-4 py-3 text-right text-muted-foreground">
+                      <td className="tabular-nums px-4 py-3 text-end text-muted-foreground">
                         {formatPkr(khata.unallocatedOnAccountPaisa)}
                       </td>
-                      <td className="tabular-nums px-4 py-3 text-right font-bold">
+                      <td className="tabular-nums px-4 py-3 text-end font-bold">
                         <span
                           className={
                             khata.balanceDuePaisa > 0
@@ -226,9 +222,9 @@ export default async function PartyKhataOverviewPage() {
                           {formatPkr(khata.balanceDuePaisa)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-end">
                         <Button asChild size="sm" variant="outline">
-                          <Link href={`/khata/${party.id}`}>Statement</Link>
+                          <Link href={`/khata/${party.id}`}>{t.common.viewStatement}</Link>
                         </Button>
                       </td>
                     </tr>
@@ -243,26 +239,22 @@ export default async function PartyKhataOverviewPage() {
       {/* 2. Truck Owner Dues (Strictly Separate) */}
       <Card>
         <CardHeader>
-          <CardTitle>{ctx.labels.truckOwnerDues} (Hired Gaaris)</CardTitle>
-          <CardDescription>
-            Hire agreed with outside truck owners (Maliks) vs paid and balance due.
-          </CardDescription>
+          <CardTitle>{t.khata.truckOwnerDuesTitle}</CardTitle>
+          <CardDescription>{t.khata.truckOwnerDuesDesc}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {truckOwnerRows.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">
-              No hired truck owner accounts yet.
-            </p>
+            <p className="p-6 text-sm text-muted-foreground">—</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-start text-sm">
                 <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-3">Truck Owner (Malik)</th>
-                    <th className="px-4 py-3 text-right">Agreed Hire</th>
-                    <th className="px-4 py-3 text-right">Paid</th>
-                    <th className="px-4 py-3 text-right">Balance Due to Malik</th>
-                    <th className="px-4 py-3 text-right">Action</th>
+                    <th className="px-4 py-3 text-start">{t.dashboard.truckOwnerDues}</th>
+                    <th className="px-4 py-3 text-end">{t.khata.agreedHire}</th>
+                    <th className="px-4 py-3 text-end">{t.khata.paid}</th>
+                    <th className="px-4 py-3 text-end">{t.khata.balanceDueMalik}</th>
+                    <th className="px-4 py-3 text-end">{t.common.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -279,26 +271,26 @@ export default async function PartyKhataOverviewPage() {
                           <div className="text-xs text-muted-foreground">{party.phone}</div>
                         )}
                       </td>
-                      <td className="tabular-nums px-4 py-3 text-right">
+                      <td className="tabular-nums px-4 py-3 text-end">
                         {formatPkr(dues.totalAgreedHirePaisa)}
                       </td>
-                      <td className="tabular-nums px-4 py-3 text-right text-emerald-700">
+                      <td className="tabular-nums px-4 py-3 text-end text-emerald-700">
                         {formatPkr(dues.totalPaidPaisa)}
                       </td>
-                      <td className="tabular-nums px-4 py-3 text-right font-bold text-sky-800">
+                      <td className="tabular-nums px-4 py-3 text-end font-bold text-sky-800">
                         {formatPkr(dues.balanceDuePaisa)}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-end">
                         <div className="flex justify-end gap-2">
                           <Button asChild size="sm" variant="outline">
-                            <Link href={`/khata/${party.id}`}>Statement</Link>
+                            <Link href={`/khata/${party.id}`}>{t.common.viewStatement}</Link>
                           </Button>
                           {dues.balanceDuePaisa > 0 && (
                             <Button asChild size="sm">
                               <Link
                                 href={`/payments/new?purpose=truck_hire_payment&party_id=${party.id}`}
                               >
-                                Pay Malik
+                                {t.khata.payMalik}
                               </Link>
                             </Button>
                           )}

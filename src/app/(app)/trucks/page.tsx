@@ -26,11 +26,8 @@ export default async function TrucksPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Gaari &amp; Fleet Register</h1>
-        <p className="text-sm text-muted-foreground">
-          Save owned, hired, and commission gaaris with their Malik and default driver for instant
-          auto-fill when dispatching.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{ctx.t.directories.trucksTitle}</h1>
+        <p className="text-sm text-muted-foreground">{ctx.t.directories.trucksDesc}</p>
       </div>
       <TrucksManager
         initialTrucks={(trucksData ?? []) as Truck[]}

@@ -15,6 +15,8 @@ export default async function AuthenticatedAppLayout({
       userName={ctx.membership.full_name}
       role={ctx.role}
       labels={ctx.labels}
+      locale={ctx.locale}
+      t={ctx.t}
       organizations={ctx.memberships.map((m) => ({
         id: m.organization_id,
         name: m.organization.name,

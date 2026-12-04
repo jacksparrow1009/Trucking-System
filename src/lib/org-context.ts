@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { resolveOrganizationLabels, type OrganizationLabels } from "@/lib/labels";
+import { getServerI18n } from "@/lib/i18n/server";
+import type { Dictionary, Locale } from "@/lib/i18n/translations";
 import type { Organization, OrganizationMembership, StaffRole } from "@/lib/types";
 
 export const ACTIVE_ORG_COOKIE = "maripur_active_org_id";
@@ -15,6 +17,8 @@ export interface ActiveOrganizationContext {
   role: StaffRole;
   isOwner: boolean;
   labels: OrganizationLabels;
+  locale: Locale;
+  t: Dictionary;
 }
 
 /**
@@ -58,6 +62,8 @@ export async function requireOrganizationContext(): Promise<ActiveOrganizationCo
   const active =
     memberships.find((m) => m.organization_id === preferredId) ?? memberships[0];
 
+  const { locale, t } = await getServerI18n();
+
   return {
     userId: user.id,
     userEmail: user.email ?? active.email,
@@ -67,6 +73,8 @@ export async function requireOrganizationContext(): Promise<ActiveOrganizationCo
     role: active.role,
     isOwner: active.role === "owner",
     labels: resolveOrganizationLabels(active.organization.label_config),
+    locale,
+    t,
   };
 }
 
@@ -132,6 +140,8 @@ export async function getApiOrganizationContext(options?: {
     };
   }
 
+  const { locale, t } = await getServerI18n();
+
   return {
     ok: true,
     supabase,
@@ -144,6 +154,8 @@ export async function getApiOrganizationContext(options?: {
       role: active.role,
       isOwner: active.role === "owner",
       labels: resolveOrganizationLabels(active.organization.label_config),
+      locale,
+      t,
     },
   };
 }

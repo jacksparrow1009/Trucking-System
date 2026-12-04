@@ -130,12 +130,9 @@ export default async function OwnerAuditLogPage({
         <div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold tracking-tight">Owner Audit Log</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{ctx.t.directories.auditTitle}</h1>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Every bilty, dispatch, delivery, payment, linked reversal, cancellation, and drawer
-            closing attributed to individual staff logins (Asia/Karachi time).
-          </p>
+          <p className="text-sm text-muted-foreground">{ctx.t.directories.auditDesc}</p>
         </div>
         <Button asChild variant="outline">
           <a href="/api/export/ledger">Export Full Ledger CSV</a>
