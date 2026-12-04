@@ -229,19 +229,19 @@ export function PartiesManager({ initialParties }: { initialParties: Party[] }) 
             <p className="p-6 text-center text-sm text-muted-foreground">—</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
-                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+              <table className="w-full text-left text-sm">
+                <thead className="table-header-slate">
                   <tr>
-                    <th className="px-4 py-3 text-start">{f.directoriesForm.partyName}</th>
-                    <th className="px-4 py-3 text-start">{f.directoriesForm.partyType}</th>
-                    <th className="px-4 py-3 text-start">{f.common.city}</th>
-                    <th className="px-4 py-3 text-start">{f.common.phone}</th>
-                    <th className="px-4 py-3 text-end">{f.directoriesForm.khataBtn}</th>
+                    <th className="px-4 py-3 text-left">{f.directoriesForm.partyName}</th>
+                    <th className="px-4 py-3 text-left">{f.directoriesForm.partyType}</th>
+                    <th className="px-4 py-3 text-left">{f.common.city}</th>
+                    <th className="px-4 py-3 text-left">{f.common.phone}</th>
+                    <th className="px-4 py-3 text-right">{f.directoriesForm.khataBtn}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100">
                   {filtered.map((p) => (
-                    <tr key={p.id} className="hover:bg-muted/30">
+                    <tr key={p.id} className="transition-colors hover:bg-slate-50/80">
                       <td className="px-4 py-3 font-semibold">{p.name}</td>
                       <td className="px-4 py-3">
                         <Badge variant="secondary">{typeLabels[p.party_type]}</Badge>

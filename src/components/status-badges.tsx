@@ -14,9 +14,19 @@ export function DeliveryStatusBadge({
     case "booked":
       return <Badge variant="secondary">{s.booked}</Badge>;
     case "in_transit":
-      return <Badge variant="info">{s.inTransit}</Badge>;
+      return (
+        <Badge variant="info" className="gap-1.5">
+          <span className="status-dot-live h-1.5 w-1.5 rounded-full bg-sky-500" />
+          {s.inTransit}
+        </Badge>
+      );
     case "delivered":
-      return <Badge variant="success">{s.delivered}</Badge>;
+      return (
+        <Badge variant="success" className="gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          {s.delivered}
+        </Badge>
+      );
     case "cancelled":
       return <Badge variant="destructive">{s.cancelled}</Badge>;
   }
@@ -70,9 +80,19 @@ export function TripStatusBadge({
   const s = getDictionary(locale).status;
   switch (status) {
     case "dispatched":
-      return <Badge variant="info">{s.dispatched}</Badge>;
+      return (
+        <Badge variant="info" className="gap-1.5">
+          <span className="status-dot-live h-1.5 w-1.5 rounded-full bg-sky-500" />
+          {s.dispatched}
+        </Badge>
+      );
     case "completed":
-      return <Badge variant="success">{s.allDelivered}</Badge>;
+      return (
+        <Badge variant="success" className="gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          {s.allDelivered}
+        </Badge>
+      );
     case "cancelled":
       return <Badge variant="destructive">{s.cancelled}</Badge>;
   }

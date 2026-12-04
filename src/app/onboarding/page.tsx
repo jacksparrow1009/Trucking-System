@@ -87,15 +87,15 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.10),_transparent_55%),_#f8fafc] px-4 py-10">
       <div className="w-full max-w-xl space-y-5">
         <div className="flex justify-end">
           <LanguageToggle locale={locale} />
         </div>
 
         <div className="text-center">
-          <h1 className="text-2xl font-bold tracking-tight">{t.auth.welcomeTitle}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t.auth.welcomeDesc}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t.auth.welcomeTitle}</h1>
+          <p className="mt-1 text-sm text-slate-600">{t.auth.welcomeDesc}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">

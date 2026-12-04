@@ -50,24 +50,24 @@ export default async function TripsListPage() {
         </Button>
       </div>
 
-      <Card>
+      <Card className="overflow-hidden">
         <CardContent className="p-0">
           {trips.length === 0 ? (
             <div className="p-8 text-center text-sm text-muted-foreground">{t.trips.noTrips}</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
-                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+              <table className="w-full text-left text-sm">
+                <thead className="table-header-slate">
                   <tr>
-                    <th className="px-4 py-3 text-start">{t.trips.tripNoDate}</th>
-                    <th className="px-4 py-3 text-start">{t.trips.gaariDriver}</th>
-                    <th className="px-4 py-3 text-start">{t.trips.arrangement}</th>
-                    <th className="px-4 py-3 text-start">{t.trips.routeBilties}</th>
-                    <th className="px-4 py-3 text-end">{t.trips.hireComm}</th>
-                    <th className="px-4 py-3 text-end">{t.common.status}</th>
+                    <th className="px-4 py-3 text-left">{t.trips.tripNoDate}</th>
+                    <th className="px-4 py-3 text-left">{t.trips.gaariDriver}</th>
+                    <th className="px-4 py-3 text-left">{t.trips.arrangement}</th>
+                    <th className="px-4 py-3 text-left">{t.trips.routeBilties}</th>
+                    <th className="px-4 py-3 text-right">{t.trips.hireComm}</th>
+                    <th className="px-4 py-3 text-right">{t.common.status}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100">
                   {trips.map((trip) => {
                     const tbs = tripBookings.filter((x) => x.trip_id === trip.id);
                     const deliveredCount = tbs.filter(
@@ -79,38 +79,38 @@ export default async function TripsListPage() {
                       : null;
 
                     return (
-                      <tr key={trip.id} className="hover:bg-muted/30">
-                        <td className="px-4 py-3 align-top">
+                      <tr key={trip.id} className="transition-colors hover:bg-slate-50/80">
+                        <td className="px-4 py-3.5 align-top">
                           <Link
                             href={`/trips/${trip.id}`}
                             dir="ltr"
-                            className="inline-block font-semibold text-primary hover:underline"
+                            className="inline-block font-mono font-bold text-emerald-700 hover:underline"
                           >
                             {trip.trip_number}
                           </Link>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="tabular-nums mt-0.5 text-xs text-slate-500">
                             {formatDateKarachi(trip.trip_date)}
                           </div>
                         </td>
-                        <td className="px-4 py-3 align-top">
-                          <div dir="ltr" className="inline-block font-mono font-bold">
+                        <td className="px-4 py-3.5 align-top">
+                          <div dir="ltr" className="truck-plate">
                             {trip.truck_number}
                           </div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="mt-1 text-xs text-slate-500">
                             {trip.driver_name}
                             {owner ? ` · ${owner.name}` : ""}
                           </div>
                         </td>
-                        <td className="px-4 py-3 align-top">
+                        <td className="px-4 py-3.5 align-top">
                           <ArrangementBadge arrangement={trip.arrangement} locale={locale} />
                         </td>
-                        <td className="px-4 py-3 align-top">
-                          <div className="font-medium">
+                        <td className="px-4 py-3.5 align-top">
+                          <span className="route-pill">
                             {trip.route_origin} → {trip.route_destination}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
+                          </span>
+                          <div className="mt-1 text-xs text-slate-500">
                             {tbs.length} ·{" "}
-                            <span className="text-emerald-700">
+                            <span className="font-medium text-emerald-700">
                               {deliveredCount} {t.status.delivered}
                             </span>{" "}
                             ·{" "}
@@ -121,7 +121,7 @@ export default async function TripsListPage() {
                             </span>
                           </div>
                         </td>
-                        <td className="tabular-nums px-4 py-3 text-end align-top font-semibold">
+                        <td className="tabular-nums px-4 py-3.5 text-right align-top font-bold text-slate-900">
                           {trip.arrangement === "hired"
                             ? formatPkr(trip.agreed_hire_paisa)
                             : trip.arrangement === "commission"

@@ -137,27 +137,33 @@ export default async function MunshiDeskPage() {
       {/* Header + Primary Action */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t.dashboard.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            {ctx.organization.name} · {t.common.today}: {formatDateKarachi(today)}
-          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              {t.dashboard.title}
+            </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+              <span className="status-dot-live h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {t.common.today}: <span className="tabular-nums">{formatDateKarachi(today)}</span>
+            </span>
+          </div>
+          <p className="mt-0.5 text-sm text-slate-600">{ctx.organization.name}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild size="lg">
             <Link href="/bilties/new">
-              <PlusCircle className="h-5 w-5" />
+              <PlusCircle className="h-4 w-4" />
               {isUrdu ? t.nav.newBilty : `New ${ctx.labels.bilty}`}
             </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link href="/payments/new">
-              <Banknote className="h-4 w-4" />
+              <Banknote className="h-4 w-4 text-emerald-700" />
               {t.dashboard.recordPayment}
             </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link href="/trips/new">
-              <Truck className="h-4 w-4" />
+              <Truck className="h-4 w-4 text-slate-700" />
               {t.dashboard.dispatchTruck}
             </Link>
           </Button>
@@ -165,187 +171,229 @@ export default async function MunshiDeskPage() {
       </div>
 
       {/* Question 1: Quick Search Bar */}
-      <Card className="border-primary/30 bg-primary/[0.03]">
-        <CardContent className="p-4">
+      <Card className="border-slate-200/90 bg-white">
+        <CardContent className="p-3">
           <form action="/bilties" method="GET" className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <input
                 name="q"
                 type="search"
                 placeholder={t.dashboard.searchPlaceholder}
-                className="flex h-10 w-full rounded-md border border-input bg-card pe-3 ps-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-10 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-sm transition-colors placeholder:text-slate-400 focus:bg-white focus-visible:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
               />
             </div>
-            <Button type="submit" variant="secondary">
-              {t.dashboard.searchButton}
-            </Button>
+            <Button type="submit">{t.dashboard.searchButton}</Button>
           </form>
         </CardContent>
       </Card>
 
       {/* The Three Everyday Questions at a Glance */}
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between">
-              <span>{t.dashboard.maalGaariStatus}</span>
-              <Truck className="h-4 w-4 text-primary" />
-            </CardDescription>
-            <CardTitle className="text-2xl">
-              <span className="tabular-nums">{inTransitCount}</span> {t.dashboard.inTransitCount}
-            </CardTitle>
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-emerald-600" />
+          <CardHeader className="pb-3 pt-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {t.dashboard.maalGaariStatus}
+                </CardDescription>
+                <CardTitle className="mt-2 text-2xl font-extrabold text-slate-900">
+                  <span className="tabular-nums">{inTransitCount}</span>{" "}
+                  <span className="text-base font-semibold text-slate-600">
+                    {t.dashboard.inTransitCount}
+                  </span>
+                </CardTitle>
+              </div>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70">
+                <Truck className="h-5 w-5" />
+              </div>
+            </div>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p className="text-muted-foreground">
-              {bookedWaitingCount} {t.dashboard.waitingAtAdda}
-            </p>
-            <Link
-              href="/trips"
-              className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-            >
-              {t.dashboard.openTripsDeliveries}
-              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between">
-              <span>{t.dashboard.khataReceivable}</span>
-              <BookOpen className="h-4 w-4 text-amber-600" />
-            </CardDescription>
-            <CardTitle className="tabular-nums text-2xl text-amber-700">
-              {formatPkr(totalCustomerOwedPaisa)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p className="text-muted-foreground">
-              {t.dashboard.truckOwnerDues}:{" "}
-              <span className="tabular-nums font-semibold text-foreground">
-                {formatPkr(totalTruckOwnerDuePaisa)}
+          <CardContent className="space-y-0 border-t border-slate-100 bg-slate-50/50 py-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-slate-600">
+                <span className="tabular-nums font-semibold text-slate-900">
+                  {bookedWaitingCount}
+                </span>{" "}
+                {t.dashboard.waitingAtAdda}
               </span>
-            </p>
-            <Link
-              href="/khata"
-              className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-            >
-              {t.dashboard.viewKhataOwnerDues}
-              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-            </Link>
+              <Link
+                href="/trips"
+                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+              >
+                {t.dashboard.openTripsDeliveries}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between">
-              <span>{t.dashboard.expectedCashTonight}</span>
-              <Wallet className="h-4 w-4 text-emerald-700" />
-            </CardDescription>
-            <CardTitle className="tabular-nums text-2xl text-emerald-700">
-              {formatPkr(cashbook.expectedClosingPaisa)}
-            </CardTitle>
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-amber-500" />
+          <CardHeader className="pb-3 pt-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {t.dashboard.khataReceivable}
+                </CardDescription>
+                <CardTitle className="tabular-nums mt-2 text-2xl font-extrabold text-amber-700">
+                  {formatPkr(totalCustomerOwedPaisa)}
+                </CardTitle>
+              </div>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-200/70">
+                <BookOpen className="h-5 w-5" />
+              </div>
+            </div>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p className="text-muted-foreground">
-              {t.dashboard.cashIn}:{" "}
-              <span className="tabular-nums">{formatPkr(cashbook.cashReceivedPaisa)}</span> ·{" "}
-              {t.dashboard.cashOut}:{" "}
-              <span className="tabular-nums">{formatPkr(cashbook.cashPaidPaisa)}</span>
-            </p>
-            <Link
-              href="/cashbook"
-              className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-            >
-              {t.dashboard.openCashbookClose}
-              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-            </Link>
+          <CardContent className="space-y-0 border-t border-slate-100 bg-slate-50/50 py-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-slate-600">
+                {t.dashboard.truckOwnerDues}:{" "}
+                <span className="tabular-nums font-semibold text-slate-900">
+                  {formatPkr(totalTruckOwnerDuePaisa)}
+                </span>
+              </span>
+              <Link
+                href="/khata"
+                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+              >
+                {t.dashboard.viewKhataOwnerDues}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500" />
+          <CardHeader className="pb-3 pt-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {t.dashboard.expectedCashTonight}
+                </CardDescription>
+                <CardTitle className="tabular-nums mt-2 text-2xl font-extrabold text-emerald-700">
+                  {formatPkr(cashbook.expectedClosingPaisa)}
+                </CardTitle>
+              </div>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70">
+                <Wallet className="h-5 w-5" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-0 border-t border-slate-100 bg-slate-50/50 py-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-slate-600">
+                {t.dashboard.cashIn}:{" "}
+                <span className="tabular-nums font-semibold text-emerald-700">
+                  {formatPkr(cashbook.cashReceivedPaisa)}
+                </span>{" "}
+                · {t.dashboard.cashOut}:{" "}
+                <span className="tabular-nums font-semibold text-rose-600">
+                  {formatPkr(cashbook.cashPaidPaisa)}
+                </span>
+              </span>
+              <Link
+                href="/cashbook"
+                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+              >
+                {t.dashboard.openCashbookClose}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Main Working Grid: Recent Bilties + Top Party Balances */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <Card className="overflow-hidden lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-slate-100 bg-white pb-4">
             <div>
-              <CardTitle>{t.dashboard.recentBilties}</CardTitle>
+              <CardTitle className="text-slate-900">{t.dashboard.recentBilties}</CardTitle>
               <CardDescription>{t.dashboard.recentBiltiesDesc}</CardDescription>
             </div>
             <Button asChild variant="outline" size="sm">
               <Link href="/bilties">
-                <ClipboardList className="h-4 w-4" />
+                <ClipboardList className="h-4 w-4 text-slate-600" />
                 {t.dashboard.allBilties}
               </Link>
             </Button>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             {recentBookings.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-8 text-center">
-                <p className="text-sm font-medium">{t.bilties.noMatch}</p>
+              <div className="m-5 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center">
+                <p className="text-sm font-medium text-slate-700">{t.bilties.noMatch}</p>
                 <Button asChild className="mt-4" size="sm">
                   <Link href="/bilties/new">{t.nav.newBilty}</Link>
                 </Button>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-start text-sm">
-                  <thead className="border-b text-xs uppercase text-muted-foreground">
+                <table className="w-full text-left text-sm">
+                  <thead className="table-header-slate">
                     <tr>
-                      <th className="py-2 pe-3 text-start">{t.bilties.biltyNoDate}</th>
-                      <th className="py-2 pe-3 text-start">{t.bilties.routeGoods}</th>
-                      <th className="py-2 pe-3 text-start">{t.bilties.gaariNo}</th>
-                      <th className="py-2 pe-3 text-end">{t.bilties.freightPaidDue}</th>
-                      <th className="py-2 text-end">{t.common.status}</th>
+                      <th className="px-4 py-3 text-left">{t.bilties.biltyNoDate}</th>
+                      <th className="px-4 py-3 text-left">{t.bilties.routeGoods}</th>
+                      <th className="px-4 py-3 text-left">{t.bilties.gaariNo}</th>
+                      <th className="px-4 py-3 text-right">{t.bilties.freightPaidDue}</th>
+                      <th className="px-4 py-3 text-right">{t.common.status}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-slate-100">
                     {recentBookings.map((b) => {
                       const payer = partyById.get(b.payer_party_id);
                       const trip = activeTripByBookingId.get(b.id);
                       const bal = computeBiltyBalance(b, allocations, commissionBookingIds);
                       return (
-                        <tr key={b.id} className="hover:bg-muted/40">
-                          <td className="py-3 pe-3 align-top">
+                        <tr key={b.id} className="transition-colors hover:bg-slate-50/80">
+                          <td className="px-4 py-3.5 align-top">
                             <Link
                               href={`/bilties/${b.id}`}
                               dir="ltr"
-                              className="inline-block font-semibold text-primary hover:underline"
+                              className="inline-block font-mono text-sm font-bold text-emerald-700 hover:underline"
                             >
                               {b.bilty_number}
                             </Link>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="tabular-nums mt-0.5 text-xs text-slate-500">
                               {formatDateKarachi(b.booking_date)}
                             </div>
                           </td>
-                          <td className="py-3 pe-3 align-top">
-                            <div className="font-medium">{payer?.name ?? "—"}</div>
-                            <div className="text-xs text-muted-foreground">
-                              {b.origin} → {b.destination} · {b.package_count} pkg
+                          <td className="px-4 py-3.5 align-top">
+                            <div className="font-semibold text-slate-900">
+                              {payer?.name ?? "—"}
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                              <span className="route-pill">
+                                {b.origin} → {b.destination}
+                              </span>
+                              <span className="tabular-nums text-slate-500">
+                                {b.package_count} pkg
+                              </span>
                             </div>
                           </td>
-                          <td className="py-3 pe-3 align-top">
+                          <td className="px-4 py-3.5 align-top">
                             {trip ? (
                               <Link
                                 href={`/trips/${trip.id}`}
                                 dir="ltr"
-                                className="inline-block font-mono text-xs font-semibold text-foreground hover:text-primary hover:underline"
+                                className="truck-plate transition-colors hover:border-emerald-400 hover:text-emerald-800"
                               >
                                 {trip.truck_number}
                               </Link>
                             ) : (
-                              <span className="text-xs text-muted-foreground">
+                              <span className="text-xs text-slate-400">
                                 {t.dashboard.unassigned}
                               </span>
                             )}
                           </td>
-                          <td className="py-3 pe-3 text-end align-top">
-                            <div className="tabular-nums font-semibold">
+                          <td className="px-4 py-3.5 text-right align-top">
+                            <div className="tabular-nums font-bold text-slate-900">
                               {formatPkr(b.agreed_freight_paisa)}
                             </div>
                             {!bal.isCommissionOnly && bal.balanceDuePaisa > 0 && (
-                              <div className="text-xs text-amber-700">
+                              <div className="mt-0.5 text-xs font-medium text-amber-700">
                                 {t.dashboard.due}{" "}
                                 <span className="tabular-nums">
                                   {formatPkr(bal.balanceDuePaisa)}
@@ -353,7 +401,7 @@ export default async function MunshiDeskPage() {
                               </div>
                             )}
                           </td>
-                          <td className="py-3 text-end align-top">
+                          <td className="px-4 py-3.5 text-right align-top">
                             <div className="flex flex-col items-end gap-1">
                               <DeliveryStatusBadge status={b.delivery_status} locale={locale} />
                               <PaymentStatusBadge status={bal.paymentStatus} locale={locale} />
@@ -369,31 +417,38 @@ export default async function MunshiDeskPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t.dashboard.partiesOwingTitle}</CardTitle>
+        <Card className="flex flex-col overflow-hidden">
+          <CardHeader className="border-b border-slate-100 pb-4">
+            <CardTitle className="text-slate-900">{t.dashboard.partiesOwingTitle}</CardTitle>
             <CardDescription>{t.dashboard.partiesOwingDesc}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 p-4">
             {customerDues.length === 0 ? (
-              <p className="py-4 text-sm text-muted-foreground">{t.dashboard.noOutstandingDues}</p>
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
+                <p className="text-sm text-slate-500">{t.dashboard.noOutstandingDues}</p>
+              </div>
             ) : (
-              <div className="divide-y">
+              <div className="space-y-2.5">
                 {customerDues.slice(0, 8).map(({ party, balanceDuePaisa }) => (
                   <Link
                     key={party.id}
                     href={`/khata/${party.id}`}
-                    className="flex items-center justify-between py-2.5 text-sm hover:bg-muted/40"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-sm transition-all hover:border-emerald-300 hover:bg-emerald-50/30"
                   >
-                    <div className="min-w-0 pe-2">
-                      <p className="truncate font-medium text-foreground">{party.name}</p>
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-slate-900">{party.name}</p>
                       {party.city && (
-                        <p className="text-xs text-muted-foreground">{party.city}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">{party.city}</p>
                       )}
                     </div>
-                    <span className="tabular-nums shrink-0 font-semibold text-amber-700">
-                      {formatPkr(balanceDuePaisa)}
-                    </span>
+                    <div className="shrink-0 text-right">
+                      <span className="tabular-nums block font-bold text-amber-700">
+                        {formatPkr(balanceDuePaisa)}
+                      </span>
+                      <span className="text-[11px] font-semibold text-emerald-700">
+                        {t.common.open} →
+                      </span>
+                    </div>
                   </Link>
                 ))}
               </div>

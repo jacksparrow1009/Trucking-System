@@ -138,26 +138,35 @@ export default async function PartyKhataOverviewPage() {
 
       {/* Top Totals */}
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>{t.khata.totalCustomerReceivable}</CardDescription>
-            <CardTitle className="tabular-nums text-2xl text-amber-700">
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-amber-500" />
+          <CardHeader className="pb-4 pt-5">
+            <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t.khata.totalCustomerReceivable}
+            </CardDescription>
+            <CardTitle className="tabular-nums mt-1 text-2xl font-extrabold text-amber-700">
               {formatPkr(totalCustomerOwed)}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>{t.khata.totalTruckOwnerPayable}</CardDescription>
-            <CardTitle className="tabular-nums text-2xl text-sky-700">
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-sky-500" />
+          <CardHeader className="pb-4 pt-5">
+            <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t.khata.totalTruckOwnerPayable}
+            </CardDescription>
+            <CardTitle className="tabular-nums mt-1 text-2xl font-extrabold text-sky-700">
               {formatPkr(totalTruckOwnerDue)}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>{t.khata.outstandingDriverAdvances}</CardDescription>
-            <CardTitle className="tabular-nums text-2xl">
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-slate-700" />
+          <CardHeader className="pb-4 pt-5">
+            <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t.khata.outstandingDriverAdvances}
+            </CardDescription>
+            <CardTitle className="tabular-nums mt-1 text-2xl font-extrabold text-slate-900">
               {formatPkr(totalDriverAdvancesOut)}
             </CardTitle>
           </CardHeader>
@@ -165,8 +174,8 @@ export default async function PartyKhataOverviewPage() {
       </div>
 
       {/* 1. Customer Khata Table */}
-      <Card>
-        <CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-slate-100 pb-4">
           <CardTitle>{t.khata.customerKhataTitle}</CardTitle>
           <CardDescription>{t.khata.customerKhataDesc}</CardDescription>
         </CardHeader>
@@ -175,18 +184,18 @@ export default async function PartyKhataOverviewPage() {
             <p className="p-6 text-sm text-muted-foreground">{t.dashboard.noOutstandingDues}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
-                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+              <table className="w-full text-left text-sm">
+                <thead className="table-header-slate">
                   <tr>
-                    <th className="px-4 py-3 text-start">{t.nav.parties}</th>
-                    <th className="px-4 py-3 text-end">{t.khata.totalBilled}</th>
-                    <th className="px-4 py-3 text-end">{t.khata.received}</th>
-                    <th className="px-4 py-3 text-end">{t.khata.onAccount}</th>
-                    <th className="px-4 py-3 text-end">{t.khata.balanceOwed}</th>
-                    <th className="px-4 py-3 text-end">{t.common.actions}</th>
+                    <th className="px-4 py-3 text-left">{t.nav.parties}</th>
+                    <th className="px-4 py-3 text-right">{t.khata.totalBilled}</th>
+                    <th className="px-4 py-3 text-right">{t.khata.received}</th>
+                    <th className="px-4 py-3 text-right">{t.khata.onAccount}</th>
+                    <th className="px-4 py-3 text-right">{t.khata.balanceOwed}</th>
+                    <th className="px-4 py-3 text-right">{t.common.actions}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100">
                   {customerRows.map(({ party, khata }) => (
                     <tr key={party.id} className="hover:bg-muted/30">
                       <td className="px-4 py-3">
@@ -237,8 +246,8 @@ export default async function PartyKhataOverviewPage() {
       </Card>
 
       {/* 2. Truck Owner Dues (Strictly Separate) */}
-      <Card>
-        <CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-slate-100 pb-4">
           <CardTitle>{t.khata.truckOwnerDuesTitle}</CardTitle>
           <CardDescription>{t.khata.truckOwnerDuesDesc}</CardDescription>
         </CardHeader>
@@ -247,17 +256,17 @@ export default async function PartyKhataOverviewPage() {
             <p className="p-6 text-sm text-muted-foreground">—</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
-                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+              <table className="w-full text-left text-sm">
+                <thead className="table-header-slate">
                   <tr>
-                    <th className="px-4 py-3 text-start">{t.dashboard.truckOwnerDues}</th>
-                    <th className="px-4 py-3 text-end">{t.khata.agreedHire}</th>
-                    <th className="px-4 py-3 text-end">{t.khata.paid}</th>
-                    <th className="px-4 py-3 text-end">{t.khata.balanceDueMalik}</th>
-                    <th className="px-4 py-3 text-end">{t.common.actions}</th>
+                    <th className="px-4 py-3 text-left">{t.dashboard.truckOwnerDues}</th>
+                    <th className="px-4 py-3 text-right">{t.khata.agreedHire}</th>
+                    <th className="px-4 py-3 text-right">{t.khata.paid}</th>
+                    <th className="px-4 py-3 text-right">{t.khata.balanceDueMalik}</th>
+                    <th className="px-4 py-3 text-right">{t.common.actions}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100">
                   {truckOwnerRows.map(({ party, dues }) => (
                     <tr key={party.id} className="hover:bg-muted/30">
                       <td className="px-4 py-3">
@@ -307,8 +316,8 @@ export default async function PartyKhataOverviewPage() {
 
       {/* 3. Owned Truck Driver Advances */}
       {ownedTripsWithAdvances.length > 0 && (
-        <Card>
-          <CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-slate-100 pb-4">
             <CardTitle>Driver Cash Advances (Owned Gaaris)</CardTitle>
             <CardDescription>
               Driver advances stay outstanding until supported trip expenses and returned cash settle them.
@@ -317,7 +326,7 @@ export default async function PartyKhataOverviewPage() {
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+                <thead className="table-header-slate">
                   <tr>
                     <th className="px-4 py-3">Trip / Gaari / Driver</th>
                     <th className="px-4 py-3 text-right">Advance Issued</th>
@@ -326,7 +335,7 @@ export default async function PartyKhataOverviewPage() {
                     <th className="px-4 py-3 text-right">Advance Outstanding</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100">
                   {ownedTripsWithAdvances.map(({ trip, settlement }) => (
                     <tr key={trip.id} className="hover:bg-muted/30">
                       <td className="px-4 py-3">

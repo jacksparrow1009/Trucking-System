@@ -9,9 +9,11 @@ import { cn } from "@/lib/utils";
 export function LanguageToggle({
   locale,
   compact = false,
+  variant = "light",
 }: {
   locale: Locale;
   compact?: boolean;
+  variant?: "light" | "dark";
 }) {
   const router = useRouter();
   const [switching, setSwitching] = useState(false);
@@ -36,25 +38,41 @@ export function LanguageToggle({
     }
   }
 
+  const isDark = variant === "dark";
+
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded-md border bg-muted/40 p-0.5 text-xs",
+        "inline-flex items-center rounded-lg border p-0.5 text-xs",
+        isDark
+          ? "border-slate-700/80 bg-slate-800/80 text-slate-300"
+          : "border-slate-200 bg-slate-100/80 text-slate-600",
         switching && "opacity-60"
       )}
       role="group"
       aria-label="Language toggle"
     >
-      {!compact && <Languages className="mx-1.5 h-3.5 w-3.5 text-muted-foreground" />}
+      {!compact && (
+        <Languages
+          className={cn(
+            "mx-1.5 h-3.5 w-3.5",
+            isDark ? "text-slate-400" : "text-muted-foreground"
+          )}
+        />
+      )}
       <button
         type="button"
         disabled={switching}
         onClick={() => switchTo("en")}
         className={cn(
-          "rounded px-2 py-1 font-semibold transition-colors",
+          "rounded-md px-2 py-1 font-semibold transition-colors",
           locale === "en"
-            ? "bg-card text-foreground shadow-sm"
-            : "text-muted-foreground hover:text-foreground"
+            ? isDark
+              ? "bg-emerald-600 text-white shadow-sm"
+              : "bg-white text-slate-900 shadow-sm"
+            : isDark
+              ? "text-slate-400 hover:text-white"
+              : "text-slate-500 hover:text-slate-900"
         )}
       >
         EN
@@ -64,10 +82,14 @@ export function LanguageToggle({
         disabled={switching}
         onClick={() => switchTo("ur")}
         className={cn(
-          "rounded px-2 py-1 font-semibold transition-colors",
+          "rounded-md px-2 py-1 font-semibold transition-colors",
           locale === "ur"
-            ? "bg-card text-foreground shadow-sm"
-            : "text-muted-foreground hover:text-foreground"
+            ? isDark
+              ? "bg-emerald-600 text-white shadow-sm"
+              : "bg-white text-slate-900 shadow-sm"
+            : isDark
+              ? "text-slate-400 hover:text-white"
+              : "text-slate-500 hover:text-slate-900"
         )}
       >
         اردو

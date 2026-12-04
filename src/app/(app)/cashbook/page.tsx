@@ -87,36 +87,46 @@ export default async function CashbookPage({
 
       {/* 4 Cash Drawer Numbers */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>{t.cashbook.openingCash}</CardDescription>
-            <CardTitle className="tabular-nums text-2xl">
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-slate-500" />
+          <CardHeader className="pb-4 pt-5">
+            <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t.cashbook.openingCash}
+            </CardDescription>
+            <CardTitle className="tabular-nums mt-1 text-2xl font-extrabold text-slate-900">
               {formatPkr(summary.openingCashPaisa)}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>{t.cashbook.cashReceived}</CardDescription>
-            <CardTitle className="tabular-nums text-2xl text-emerald-700">
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500" />
+          <CardHeader className="pb-4 pt-5">
+            <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t.cashbook.cashReceived}
+            </CardDescription>
+            <CardTitle className="tabular-nums mt-1 text-2xl font-extrabold text-emerald-700">
               {formatPkr(summary.cashReceivedPaisa)}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>{t.cashbook.cashPaid}</CardDescription>
-            <CardTitle className="tabular-nums text-2xl text-red-700">
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-rose-500" />
+          <CardHeader className="pb-4 pt-5">
+            <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t.cashbook.cashPaid}
+            </CardDescription>
+            <CardTitle className="tabular-nums mt-1 text-2xl font-extrabold text-rose-700">
               {formatPkr(summary.cashPaidPaisa)}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card className="border-primary/40 bg-primary/[0.04]">
-          <CardHeader className="pb-2">
-            <CardDescription className="font-semibold text-primary">
+        <Card className="relative overflow-hidden border-emerald-200 bg-emerald-50/40">
+          <div className="absolute inset-x-0 top-0 h-1 bg-emerald-600" />
+          <CardHeader className="pb-4 pt-5">
+            <CardDescription className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
               {t.cashbook.expectedClosing}
             </CardDescription>
-            <CardTitle className="tabular-nums text-2xl text-primary">
+            <CardTitle className="tabular-nums mt-1 text-2xl font-extrabold text-emerald-700">
               {formatPkr(summary.expectedClosingPaisa)}
             </CardTitle>
           </CardHeader>
@@ -174,8 +184,8 @@ export default async function CashbookPage({
       </Card>
 
       {/* Cash Drawer Entries */}
-      <Card>
-        <CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-slate-100 pb-4">
           <CardTitle>
             {t.cashbook.cashTxTitle} ({summary.cashTransactions.length})
           </CardTitle>
@@ -189,7 +199,7 @@ export default async function CashbookPage({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+                <thead className="table-header-slate">
                   <tr>
                     <th className="px-4 py-3">Receipt #</th>
                     <th className="px-4 py-3">Party &amp; Purpose</th>
@@ -197,7 +207,7 @@ export default async function CashbookPage({
                     <th className="px-4 py-3 text-right">Cash Out</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100">
                   {summary.cashTransactions.map((p) => {
                     const party = p.party_id ? partyById.get(p.party_id) : null;
                     return (

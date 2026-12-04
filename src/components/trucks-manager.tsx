@@ -255,24 +255,24 @@ export function TrucksManager({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
-                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+              <table className="w-full text-left text-sm">
+                <thead className="table-header-slate">
                   <tr>
-                    <th className="px-4 py-3 text-start">{f.directoriesForm.regNoLabel}</th>
-                    <th className="px-4 py-3 text-start">{f.directoriesForm.defaultArrangement}</th>
-                    <th className="px-4 py-3 text-start">{f.directoriesForm.vehicleType}</th>
-                    <th className="px-4 py-3 text-start">{f.directoriesForm.truckOwner}</th>
-                    <th className="px-4 py-3 text-start">{f.directoriesForm.defaultDriverName}</th>
-                    <th className="px-4 py-3 text-end">{f.directoriesForm.editBtn}</th>
+                    <th className="px-4 py-3 text-left">{f.directoriesForm.regNoLabel}</th>
+                    <th className="px-4 py-3 text-left">{f.directoriesForm.defaultArrangement}</th>
+                    <th className="px-4 py-3 text-left">{f.directoriesForm.vehicleType}</th>
+                    <th className="px-4 py-3 text-left">{f.directoriesForm.truckOwner}</th>
+                    <th className="px-4 py-3 text-left">{f.directoriesForm.defaultDriverName}</th>
+                    <th className="px-4 py-3 text-right">{f.directoriesForm.editBtn}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100">
                   {filtered.map((t) => {
                     const owner = t.owner_party_id ? partyById.get(t.owner_party_id) : null;
                     return (
-                      <tr key={t.id} className="hover:bg-muted/30">
-                        <td className="px-4 py-3 font-mono font-bold">
-                          <span dir="ltr" className="inline-block">
+                      <tr key={t.id} className="transition-colors hover:bg-slate-50/80">
+                        <td className="px-4 py-3.5">
+                          <span dir="ltr" className="truck-plate">
                             {t.registration_no}
                           </span>
                         </td>

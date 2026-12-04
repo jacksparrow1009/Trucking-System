@@ -129,25 +129,25 @@ export default async function BiltiesRegisterPage({
       </Card>
 
       {/* Register Table */}
-      <Card>
+      <Card className="overflow-hidden">
         <CardContent className="p-0">
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-sm text-muted-foreground">{t.bilties.noMatch}</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
-                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+              <table className="w-full text-left text-sm">
+                <thead className="table-header-slate">
                   <tr>
-                    <th className="px-4 py-3 text-start">{t.bilties.biltyNoDate}</th>
-                    <th className="px-4 py-3 text-start">{t.bilties.senderReceiverPayer}</th>
-                    <th className="px-4 py-3 text-start">{t.bilties.routeGoods}</th>
-                    <th className="px-4 py-3 text-start">{t.bilties.gaariNo}</th>
-                    <th className="px-4 py-3 text-end">{t.bilties.freightPaidDue}</th>
-                    <th className="px-4 py-3 text-end">{t.common.status}</th>
-                    <th className="px-4 py-3 text-end">{t.common.actions}</th>
+                    <th className="px-4 py-3 text-left">{t.bilties.biltyNoDate}</th>
+                    <th className="px-4 py-3 text-left">{t.bilties.senderReceiverPayer}</th>
+                    <th className="px-4 py-3 text-left">{t.bilties.routeGoods}</th>
+                    <th className="px-4 py-3 text-left">{t.bilties.gaariNo}</th>
+                    <th className="px-4 py-3 text-right">{t.bilties.freightPaidDue}</th>
+                    <th className="px-4 py-3 text-right">{t.common.status}</th>
+                    <th className="px-4 py-3 text-right">{t.common.actions}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100">
                   {filtered.map((b) => {
                     const sender = partyById.get(b.sender_party_id);
                     const receiver = partyById.get(b.receiver_party_id);
@@ -155,67 +155,70 @@ export default async function BiltiesRegisterPage({
                     const trip = activeTripByBookingId.get(b.id);
                     const bal = computeBiltyBalance(b, allocations, commissionBookingIds);
                     return (
-                      <tr key={b.id} className="hover:bg-muted/30">
-                        <td className="px-4 py-3 align-top">
+                      <tr key={b.id} className="transition-colors hover:bg-slate-50/80">
+                        <td className="px-4 py-3.5 align-top">
                           <Link
                             href={`/bilties/${b.id}`}
                             dir="ltr"
-                            className="inline-block font-semibold text-primary hover:underline"
+                            className="inline-block font-mono font-bold text-emerald-700 hover:underline"
                           >
                             {b.bilty_number}
                           </Link>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="tabular-nums mt-0.5 text-xs text-slate-500">
                             {formatDateKarachi(b.booking_date)}
                           </div>
                         </td>
-                        <td className="px-4 py-3 align-top">
-                          <div className="font-medium">
+                        <td className="px-4 py-3.5 align-top">
+                          <div className="font-semibold text-slate-900">
                             {sender?.name ?? "—"} → {receiver?.name ?? "—"}
                           </div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="mt-0.5 text-xs text-slate-500">
                             <Link
                               href={`/khata/${b.payer_party_id}`}
-                              className="underline hover:text-primary"
+                              className="underline decoration-slate-300 underline-offset-2 hover:text-emerald-700"
                             >
                               {payer?.name ?? "—"}
                             </Link>
                           </div>
                         </td>
-                        <td className="px-4 py-3 align-top">
-                          <div className="font-medium">
+                        <td className="px-4 py-3.5 align-top">
+                          <span className="route-pill">
                             {b.origin} → {b.destination}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {b.package_count} pkg · {b.goods_description}
+                          </span>
+                          <div className="mt-1 text-xs text-slate-500">
+                            <span className="tabular-nums font-medium text-slate-700">
+                              {b.package_count} pkg
+                            </span>{" "}
+                            · {b.goods_description}
                           </div>
                         </td>
-                        <td className="px-4 py-3 align-top">
+                        <td className="px-4 py-3.5 align-top">
                           {trip ? (
                             <Link
                               href={`/trips/${trip.id}`}
                               dir="ltr"
-                              className="inline-block font-mono text-xs font-semibold hover:text-primary hover:underline"
+                              className="truck-plate transition-colors hover:border-emerald-400 hover:text-emerald-800"
                             >
                               {trip.truck_number}
                             </Link>
                           ) : (
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-xs text-slate-400">
                               {t.dashboard.unassigned}
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-end align-top">
-                          <div className="tabular-nums font-semibold">
+                        <td className="px-4 py-3.5 text-right align-top">
+                          <div className="tabular-nums font-bold text-slate-900">
                             {formatPkr(b.agreed_freight_paisa)}
                           </div>
                           {!bal.isCommissionOnly && (
-                            <div className="text-xs text-muted-foreground">
+                            <div className="mt-0.5 text-xs text-slate-500">
                               <span className="tabular-nums">{formatPkr(bal.allocatedPaisa)}</span> ·{" "}
                               <span
                                 className={
                                   bal.balanceDuePaisa > 0
                                     ? "font-semibold text-amber-700"
-                                    : "text-emerald-700"
+                                    : "font-medium text-emerald-700"
                                 }
                               >
                                 {t.dashboard.due}{" "}
@@ -224,13 +227,13 @@ export default async function BiltiesRegisterPage({
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-end align-top">
+                        <td className="px-4 py-3.5 text-right align-top">
                           <div className="flex flex-col items-end gap-1">
                             <DeliveryStatusBadge status={b.delivery_status} locale={locale} />
                             <PaymentStatusBadge status={bal.paymentStatus} locale={locale} />
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-end align-top">
+                        <td className="px-4 py-3.5 text-right align-top">
                           <div className="flex justify-end gap-1">
                             <Button asChild size="sm" variant="outline">
                               <Link href={`/bilties/${b.id}`}>{t.common.open}</Link>

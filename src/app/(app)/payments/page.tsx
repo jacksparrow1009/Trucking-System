@@ -98,7 +98,7 @@ export default async function PaymentsRegisterPage() {
         </Button>
       </div>
 
-      <Card>
+      <Card className="overflow-hidden">
         <CardContent className="p-0">
           {payments.length === 0 ? (
             <div className="p-8 text-center text-sm text-muted-foreground">
@@ -106,18 +106,18 @@ export default async function PaymentsRegisterPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
-                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+              <table className="w-full text-left text-sm">
+                <thead className="table-header-slate">
                   <tr>
-                    <th className="px-4 py-3 text-start">{t.payments.receiptDate}</th>
-                    <th className="px-4 py-3 text-start">{t.payments.partyPurpose}</th>
-                    <th className="px-4 py-3 text-start">{t.payments.method}</th>
-                    <th className="px-4 py-3 text-end">{t.common.amount}</th>
-                    <th className="px-4 py-3 text-start">{t.payments.allocationStatus}</th>
-                    <th className="px-4 py-3 text-end">{t.common.actions}</th>
+                    <th className="px-4 py-3 text-left">{t.payments.receiptDate}</th>
+                    <th className="px-4 py-3 text-left">{t.payments.partyPurpose}</th>
+                    <th className="px-4 py-3 text-left">{t.payments.method}</th>
+                    <th className="px-4 py-3 text-right">{t.common.amount}</th>
+                    <th className="px-4 py-3 text-left">{t.payments.allocationStatus}</th>
+                    <th className="px-4 py-3 text-right">{t.common.actions}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100">
                   {payments.map((p) => {
                     const party = p.party_id ? partyById.get(p.party_id) : null;
                     const allocStatus = computePaymentAllocationStatus(p, allocations);

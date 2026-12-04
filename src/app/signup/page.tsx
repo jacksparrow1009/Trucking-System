@@ -56,21 +56,22 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.10),_transparent_55%),_#f8fafc] px-4 py-10">
       <div className="w-full max-w-md space-y-5">
         <div className="flex justify-end">
           <LanguageToggle locale={locale} />
         </div>
 
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow">
+          <div className="mx-auto mb-3 flex h-13 w-13 items-center justify-center rounded-2xl bg-slate-900 p-3 text-emerald-400 shadow-lg shadow-slate-900/15 ring-1 ring-emerald-500/25">
             <Truck className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">{t.auth.createLoginTitle}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t.auth.createLoginDesc}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t.auth.createLoginTitle}</h1>
+          <p className="mt-1 text-sm text-slate-600">{t.auth.createLoginDesc}</p>
         </div>
 
-        <Card>
+        <Card className="overflow-hidden shadow-md">
+          <div className="h-1.5 w-full bg-gradient-to-r from-slate-900 via-emerald-600 to-emerald-500" />
           <CardHeader>
             <CardTitle>{f.onboardingForm.signupRegisterTitle}</CardTitle>
             <CardDescription>{f.onboardingForm.signupRegisterDesc}</CardDescription>
