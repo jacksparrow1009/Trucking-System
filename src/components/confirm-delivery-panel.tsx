@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/components/i18n-provider";
 
 interface ConfirmDeliveryPanelProps {
   bookingId: string;
@@ -34,6 +35,7 @@ export function ConfirmDeliveryPanel({
   defaultReceiverName = "",
 }: ConfirmDeliveryPanelProps) {
   const router = useRouter();
+  const { f } = useI18n();
   const [receiverName, setReceiverName] = useState(defaultReceiverName);
   const [deliveredAtLocal, setDeliveredAtLocal] = useState(defaultKarachiDatetimeLocal);
   const [notes, setNotes] = useState("");
@@ -64,7 +66,6 @@ export function ConfirmDeliveryPanel({
         receiptPhotoPath = uploadJson.path;
       }
 
-      // Treat datetime-local input as Asia/Karachi (+05:00)
       const isoDeliveredAt = `${deliveredAtLocal}:00+05:00`;
 
       const res = await fetch("/api/deliveries", {
@@ -97,14 +98,19 @@ export function ConfirmDeliveryPanel({
     return (
       <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
         <CheckCircle2 className="h-4 w-4 shrink-0" />
-        Delivery confirmed for {biltyNumber}. Other bookings on this truck remain open.
+        {f.deliveryForm.confirmedMsg} ({biltyNumber})
       </div>
     );
   }
 
   return (
     <form onSubmit={handleConfirm} className="space-y-3 rounded-lg border bg-muted/20 p-4">
-      <p className="text-sm font-semibold">Confirm Delivery for {biltyNumber}</p>
+      <p className="text-sm font-semibold">
+        {f.deliveryForm.title}{" "}
+        <span dir="ltr" className="inline-block font-mono">
+          {biltyNumber}
+        </span>
+      </p>
       {error && (
         <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
           {error}
@@ -112,20 +118,21 @@ export function ConfirmDeliveryPanel({
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <Label htmlFor={`rec-${bookingId}`}>Received By (Name) *</Label>
+          <Label htmlFor={`rec-${bookingId}`}>{f.deliveryForm.receivedBy}</Label>
           <Input
             id={`rec-${bookingId}`}
             required
-            placeholder="Name of person who received maal"
+            placeholder={f.deliveryForm.receivedByPlaceholder}
             value={receiverName}
             onChange={(e) => setReceiverName(e.target.value)}
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor={`time-${bookingId}`}>Delivery Time (Karachi) *</Label>
+          <Label htmlFor={`time-${bookingId}`}>{f.deliveryForm.deliveredAt}</Label>
           <Input
             id={`time-${bookingId}`}
             type="datetime-local"
+            dir="ltr"
             required
             value={deliveredAtLocal}
             onChange={(e) => setDeliveredAtLocal(e.target.value)}
@@ -133,7 +140,7 @@ export function ConfirmDeliveryPanel({
         </div>
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`photo-${bookingId}`}>Signed Receipt Photo / PDF (optional, private)</Label>
+        <Label htmlFor={`photo-${bookingId}`}>{f.deliveryForm.photoLabel}</Label>
         <div className="flex items-center gap-2">
           <Input
             id={`photo-${bookingId}`}
@@ -145,11 +152,11 @@ export function ConfirmDeliveryPanel({
         </div>
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`notes-${bookingId}`}>Delivery Notes (optional)</Label>
+        <Label htmlFor={`notes-${bookingId}`}>{f.deliveryForm.notesLabel}</Label>
         <Textarea
           id={`notes-${bookingId}`}
           rows={2}
-          placeholder="e.g. All 120 bags received in good condition"
+          placeholder={f.deliveryForm.notesPlaceholder}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
@@ -158,10 +165,10 @@ export function ConfirmDeliveryPanel({
         {saving ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            Confirming Delivery...
+            {f.deliveryForm.submittingBtn}
           </>
         ) : (
-          "Mark Delivered"
+          f.deliveryForm.submitBtn
         )}
       </Button>
     </form>

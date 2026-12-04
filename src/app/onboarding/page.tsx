@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LanguageToggle } from "@/components/language-toggle";
+import { useI18n } from "@/components/i18n-provider";
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { locale, t, f } = useI18n();
   const [mode, setMode] = useState<"create" | "join">("create");
 
-  // Create organization form
   const [orgName, setOrgName] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [addaLocation, setAddaLocation] = useState("Maripur Truck Adda, Karachi");
@@ -20,7 +22,6 @@ export default function OnboardingPage() {
   const [biltyPrefix, setBiltyPrefix] = useState("BLT");
   const [openingCash, setOpeningCash] = useState("0");
 
-  // Join invite form
   const [inviteToken, setInviteToken] = useState("");
   const [staffName, setStaffName] = useState("");
 
@@ -88,11 +89,13 @@ export default function OnboardingPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
       <div className="w-full max-w-xl space-y-5">
+        <div className="flex justify-end">
+          <LanguageToggle locale={locale} />
+        </div>
+
         <div className="text-center">
-          <h1 className="text-2xl font-bold tracking-tight">Welcome to Maripur Adda TMS</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Create your private transport organization workspace or join an existing organization as staff.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{t.auth.welcomeTitle}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t.auth.welcomeDesc}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -105,7 +108,7 @@ export default function OnboardingPage() {
             }}
           >
             <Building2 className="h-4 w-4" />
-            Create Organization
+            {t.auth.createOrgTab}
           </Button>
           <Button
             type="button"
@@ -116,7 +119,7 @@ export default function OnboardingPage() {
             }}
           >
             <KeyRound className="h-4 w-4" />
-            Join with Invite Code
+            {t.auth.joinInviteTab}
           </Button>
         </div>
 
@@ -129,45 +132,44 @@ export default function OnboardingPage() {
         {mode === "create" ? (
           <Card>
             <CardHeader>
-              <CardTitle>New Transport Organization</CardTitle>
-              <CardDescription>
-                You will be registered as the Owner and can invite Munshi / Clerk staff next.
-              </CardDescription>
+              <CardTitle>{f.onboardingForm.newOrgTitle}</CardTitle>
+              <CardDescription>{f.onboardingForm.newOrgDesc}</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleCreateOrganization} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="orgName">Organization / Transport Company Name *</Label>
+                    <Label htmlFor="orgName">{f.onboardingForm.orgNameLabel}</Label>
                     <Input
                       id="orgName"
                       required
-                      placeholder="e.g. Sindh Star Goods Transport"
+                      placeholder="Sindh Star Goods Transport"
                       value={orgName}
                       onChange={(e) => setOrgName(e.target.value)}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="ownerName">Owner Full Name *</Label>
+                    <Label htmlFor="ownerName">{f.onboardingForm.ownerNameLabel}</Label>
                     <Input
                       id="ownerName"
                       required
-                      placeholder="e.g. Haji Tariq Mehmood"
+                      placeholder="Haji Tariq Mehmood"
                       value={ownerName}
                       onChange={(e) => setOwnerName(e.target.value)}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="phone">Contact Phone</Label>
+                    <Label htmlFor="phone">{f.onboardingForm.contactPhone}</Label>
                     <Input
                       id="phone"
+                      dir="ltr"
                       placeholder="0300-2100456"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                     />
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="addaLocation">Primary Adda / HQ Location</Label>
+                    <Label htmlFor="addaLocation">{f.onboardingForm.hqLocation}</Label>
                     <Input
                       id="addaLocation"
                       value={addaLocation}
@@ -175,9 +177,10 @@ export default function OnboardingPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="biltyPrefix">Bilty Number Prefix</Label>
+                    <Label htmlFor="biltyPrefix">{f.onboardingForm.biltyPrefix}</Label>
                     <Input
                       id="biltyPrefix"
+                      dir="ltr"
                       required
                       maxLength={10}
                       placeholder="BLT"
@@ -186,10 +189,11 @@ export default function OnboardingPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="openingCash">Opening Cash in Drawer (PKR)</Label>
+                    <Label htmlFor="openingCash">{f.onboardingForm.openingCash}</Label>
                     <Input
                       id="openingCash"
                       type="number"
+                      dir="ltr"
                       min="0"
                       step="1"
                       value={openingCash}
@@ -202,10 +206,10 @@ export default function OnboardingPage() {
                   {saving ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Creating Organization...
+                      {f.onboardingForm.creatingOrgBtn}
                     </>
                   ) : (
-                    "Create Organization & Open Munshi Desk"
+                    f.onboardingForm.createOrgBtn
                   )}
                 </Button>
               </form>
@@ -214,17 +218,16 @@ export default function OnboardingPage() {
         ) : (
           <Card>
             <CardHeader>
-              <CardTitle>Accept Staff Invitation</CardTitle>
-              <CardDescription>
-                Paste the invite code generated by your organization Owner. Your email must match the invitation.
-              </CardDescription>
+              <CardTitle>{f.onboardingForm.acceptInviteTitle}</CardTitle>
+              <CardDescription>{f.onboardingForm.acceptInviteDesc}</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleAcceptInvite} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="inviteToken">Invitation Code (UUID) *</Label>
+                  <Label htmlFor="inviteToken">{f.onboardingForm.inviteCodeLabel}</Label>
                   <Input
                     id="inviteToken"
+                    dir="ltr"
                     required
                     placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
                     value={inviteToken}
@@ -232,11 +235,11 @@ export default function OnboardingPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="staffName">Your Display Name *</Label>
+                  <Label htmlFor="staffName">{f.onboardingForm.displayNameLabel}</Label>
                   <Input
                     id="staffName"
                     required
-                    placeholder="e.g. Kamran Munshi"
+                    placeholder="Kamran Munshi"
                     value={staffName}
                     onChange={(e) => setStaffName(e.target.value)}
                   />
@@ -245,10 +248,10 @@ export default function OnboardingPage() {
                   {saving ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Joining Organization...
+                      {f.onboardingForm.joiningOrgBtn}
                     </>
                   ) : (
-                    "Join Organization"
+                    f.onboardingForm.joinOrgBtn
                   )}
                 </Button>
               </form>

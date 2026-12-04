@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/components/i18n-provider";
 import { formatDateKarachi, formatPkr, parsePkrToPaisa } from "@/lib/format";
 
 export function CashbookCloseForm({
@@ -17,6 +18,7 @@ export function CashbookCloseForm({
   expectedClosingPaisa: number;
 }) {
   const router = useRouter();
+  const { f } = useI18n();
   const [actualCount, setActualCount] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -74,44 +76,44 @@ export function CashbookCloseForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="actualCount">Actual Cash Counted in Drawer (PKR) *</Label>
+          <Label htmlFor="actualCount">{f.cashbookForm.actualCountLabel}</Label>
           <Input
             id="actualCount"
             type="text"
+            dir="ltr"
             inputMode="decimal"
             required
-            placeholder="Count notes & coins in drawer"
+            placeholder={f.cashbookForm.actualCountPlaceholder}
             className="tabular-nums text-base font-bold"
             value={actualCount}
             onChange={(e) => setActualCount(e.target.value)}
           />
         </div>
         <div className="flex flex-col justify-center rounded-md border bg-muted/30 px-4 py-2">
-          <span className="text-xs text-muted-foreground">Difference (Actual − Expected)</span>
+          <span className="text-xs text-muted-foreground">{f.cashbookForm.differenceLabel}</span>
           {diff === null ? (
-            <span className="text-sm text-muted-foreground">Enter count to see variance</span>
+            <span className="text-sm text-muted-foreground">{f.cashbookForm.enterCountHint}</span>
           ) : diff === 0 ? (
-            <span className="tabular-nums text-lg font-bold text-emerald-700">
-              Rs 0 (Exact Match)
-            </span>
+            <span className="text-lg font-bold text-emerald-700">{f.cashbookForm.exactMatch}</span>
           ) : (
             <span
-              className={`tabular-nums text-lg font-bold ${
+              className={`text-lg font-bold ${
                 diff < 0 ? "text-destructive" : "text-amber-700"
               }`}
             >
-              {formatPkr(diff, { showSign: true })} ({diff < 0 ? "Shortage" : "Excess"})
+              <span className="tabular-nums">{formatPkr(diff, { showSign: true })}</span> (
+              {diff < 0 ? f.cashbookForm.shortage : f.cashbookForm.excess})
             </span>
           )}
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="closingNotes">Closing Notes (explain any difference)</Label>
+        <Label htmlFor="closingNotes">{f.cashbookForm.notesLabel}</Label>
         <Textarea
           id="closingNotes"
           rows={2}
-          placeholder="e.g. Drawer counted with Haji sahib"
+          placeholder={f.cashbookForm.notesPlaceholder}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
@@ -121,12 +123,12 @@ export function CashbookCloseForm({
         {saving ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            Closing Cashbook...
+            {f.cashbookForm.closingBtn}
           </>
         ) : (
           <>
             <CheckCircle2 className="h-4 w-4" />
-            Close Cashbook for {formatDateKarachi(closingDate)}
+            {f.cashbookForm.closeBtn} {formatDateKarachi(closingDate)}
           </>
         )}
       </Button>

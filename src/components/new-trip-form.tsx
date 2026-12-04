@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { QuickAddPartyDialog } from "@/components/quick-add-party-dialog";
 import { PartyCombobox } from "@/components/party-combobox";
+import { useI18n } from "@/components/i18n-provider";
 import { formatDateKarachi, formatPkr, todayKarachiDate } from "@/lib/format";
 import { generateIdempotencyKey } from "@/lib/utils";
 import type { OrganizationLabels } from "@/lib/labels";
@@ -33,6 +34,7 @@ export function NewTripForm({
   labels,
 }: NewTripFormProps) {
   const router = useRouter();
+  const { isUrdu, f } = useI18n();
   const [parties, setParties] = useState<Party[]>(initialParties);
   const [idempotencyKey] = useState(() => generateIdempotencyKey());
 
@@ -163,7 +165,7 @@ export function NewTripForm({
           <span>{error}</span>
           <Button type="submit" size="sm" variant="destructive">
             <RefreshCw className="h-3.5 w-3.5" />
-            Retry Dispatch
+            {f.tripForm.retryBtn}
           </Button>
         </div>
       )}
@@ -171,15 +173,13 @@ export function NewTripForm({
       {/* Arrangement & Gaari Details */}
       <Card>
         <CardHeader>
-          <CardTitle>1. Arrangement &amp; {labels.gaariNumber}</CardTitle>
-          <CardDescription>
-            Choose whether this trip uses an Owned truck, a Hired outside truck, or Commission-only.
-          </CardDescription>
+          <CardTitle>{f.tripForm.step1Title}</CardTitle>
+          <CardDescription>{f.tripForm.step1Desc}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {savedTrucks.length > 0 && (
             <div className="space-y-1.5 rounded-md border bg-muted/20 p-3">
-              <Label htmlFor="savedTruck">Quick-Select Saved Gaari (Auto-Fill)</Label>
+              <Label htmlFor="savedTruck">{f.tripForm.savedTruckLabel}</Label>
               <Select
                 id="savedTruck"
                 value={selectedTruckId}
@@ -196,11 +196,11 @@ export function NewTripForm({
                   }
                 }}
               >
-                <option value="">-- Enter manually or pick a saved gaari --</option>
+                <option value="">{f.tripForm.savedTruckManual}</option>
                 {savedTrucks.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.registration_no} ({t.ownership_type})
-                    {t.default_driver_name ? ` · Driver: ${t.default_driver_name}` : ""}
+                    {t.default_driver_name ? ` · ${t.default_driver_name}` : ""}
                   </option>
                 ))}
               </Select>
@@ -209,27 +209,15 @@ export function NewTripForm({
 
           <div className="grid gap-3 sm:grid-cols-3">
             {[
-              {
-                id: "hired" as const,
-                title: "Hired Truck",
-                desc: "Agree hire with outside Malik; track paid & balance due",
-              },
-              {
-                id: "owned" as const,
-                title: "Owned Truck",
-                desc: "Company gaari; track driver advances & trip expenses",
-              },
-              {
-                id: "commission" as const,
-                title: "Commission Only",
-                desc: "Customer pays Malik directly; only commission enters accounts",
-              },
+              { id: "hired" as const, title: f.tripForm.hiredTitle, desc: f.tripForm.hiredDesc },
+              { id: "owned" as const, title: f.tripForm.ownedTitle, desc: f.tripForm.ownedDesc },
+              { id: "commission" as const, title: f.tripForm.commTitle, desc: f.tripForm.commDesc },
             ].map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => setArrangement(opt.id)}
-                className={`rounded-lg border p-3 text-left transition-colors ${
+                className={`rounded-lg border p-3 text-start transition-colors ${
                   arrangement === opt.id
                     ? "border-primary bg-primary/5 ring-2 ring-primary/30"
                     : "hover:bg-muted/40"
@@ -243,47 +231,52 @@ export function NewTripForm({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="tripDate">Dispatch Date (Karachi) *</Label>
+              <Label htmlFor="tripDate">{f.tripForm.dispatchDate}</Label>
               <Input
                 id="tripDate"
                 type="date"
+                dir="ltr"
                 required
                 value={tripDate}
                 onChange={(e) => setTripDate(e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="truckNumber">{labels.gaariNumber} *</Label>
+              <Label htmlFor="truckNumber">
+                {isUrdu ? f.tripForm.truckNo : `${labels.gaariNumber} *`}
+              </Label>
               <Input
                 id="truckNumber"
                 required
-                placeholder="e.g. TKR-842"
+                dir="ltr"
+                placeholder="TKR-842"
                 className="font-mono uppercase"
                 value={truckNumber}
                 onChange={(e) => setTruckNumber(e.target.value.toUpperCase())}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="driverName">Driver Name *</Label>
+              <Label htmlFor="driverName">{f.tripForm.driverName}</Label>
               <Input
                 id="driverName"
                 required
-                placeholder="e.g. Ustad Akram"
+                placeholder="Ustad Akram"
                 value={driverName}
                 onChange={(e) => setDriverName(e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="driverPhone">Driver Phone</Label>
+              <Label htmlFor="driverPhone">{f.tripForm.driverPhone}</Label>
               <Input
                 id="driverPhone"
+                dir="ltr"
                 placeholder="0301-7788990"
                 value={driverPhone}
                 onChange={(e) => setDriverPhone(e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="routeOrigin">Route Origin *</Label>
+              <Label htmlFor="routeOrigin">{f.tripForm.routeOrigin}</Label>
               <Input
                 id="routeOrigin"
                 required
@@ -292,25 +285,24 @@ export function NewTripForm({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="routeDestination">Route Destination(s) *</Label>
+              <Label htmlFor="routeDestination">{f.tripForm.routeDestination}</Label>
               <Input
                 id="routeDestination"
-                placeholder="e.g. Multan / Lahore"
+                placeholder="Multan / Lahore"
                 value={routeDestination}
                 onChange={(e) => setRouteDestination(e.target.value)}
               />
             </div>
           </div>
 
-          {/* Arrangement-specific financial terms */}
           {arrangement === "hired" && (
             <div className="grid gap-4 rounded-lg border border-amber-200 bg-amber-50/40 p-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="truckOwner">Truck Owner (Malik) *</Label>
+                  <Label htmlFor="truckOwner">{f.tripForm.truckOwnerLabel}</Label>
                   <QuickAddPartyDialog
                     defaultType="truck_owner"
-                    triggerLabel="+ Add Malik"
+                    triggerLabel={f.tripForm.addMalikBtn}
                     onPartyCreated={(p) => {
                       setParties((prev) => [...prev, p]);
                       setTruckOwnerPartyId(p.id);
@@ -323,18 +315,19 @@ export function NewTripForm({
                   showType
                   parties={parties}
                   value={truckOwnerPartyId}
-                  placeholder="Type truck owner (Malik) name..."
+                  placeholder={f.tripForm.truckOwnerPlaceholder}
                   onChange={(id) => setTruckOwnerPartyId(id)}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="agreedHire">Agreed Truck Hire (PKR) *</Label>
+                <Label htmlFor="agreedHire">{f.tripForm.agreedHire}</Label>
                 <Input
                   id="agreedHire"
                   type="text"
+                  dir="ltr"
                   inputMode="decimal"
                   required
-                  placeholder="e.g. 75000"
+                  placeholder="75000"
                   className="tabular-nums font-bold"
                   value={agreedHire}
                   onChange={(e) => setAgreedHire(e.target.value)}
@@ -346,13 +339,13 @@ export function NewTripForm({
           {arrangement === "owned" && (
             <div className="grid gap-4 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="driverParty">Driver Party Account (optional)</Label>
+                <Label htmlFor="driverParty">{f.tripForm.driverPartyLabel}</Label>
                 <Select
                   id="driverParty"
                   value={driverPartyId}
                   onChange={(e) => setDriverPartyId(e.target.value)}
                 >
-                  <option value="">None / Track on Trip</option>
+                  <option value="">{f.tripForm.driverPartyNone}</option>
                   {parties.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -360,54 +353,47 @@ export function NewTripForm({
                   ))}
                 </Select>
               </div>
-              <p className="self-center text-xs text-emerald-950">
-                After dispatching, open the trip to issue driver cash advances, record diesel/toll
-                expenses, and settle returned cash without double counting.
-              </p>
+              <p className="self-center text-xs text-emerald-950">{f.tripForm.ownedHelper}</p>
             </div>
           )}
 
           {arrangement === "commission" && (
             <div className="grid gap-4 rounded-lg border border-sky-200 bg-sky-50/50 p-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="commissionAmount">Organization Commission (PKR) *</Label>
+                <Label htmlFor="commissionAmount">{f.tripForm.commAmount}</Label>
                 <Input
                   id="commissionAmount"
                   type="text"
+                  dir="ltr"
                   inputMode="decimal"
                   required
-                  placeholder="e.g. 5000"
+                  placeholder="5000"
                   className="tabular-nums font-bold"
                   value={commission}
                   onChange={(e) => setCommission(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="commissionPayer">Who Owes Commission?</Label>
+                <Label htmlFor="commissionPayer">{f.tripForm.commPayer}</Label>
                 <PartyCombobox
                   id="commissionPayer"
                   allowClear
                   showType
                   parties={parties}
                   value={commissionPayerId}
-                  placeholder="Type party owing commission..."
+                  placeholder={f.tripForm.commPayerPlaceholder}
                   onChange={(id) => setCommissionPayerId(id)}
                 />
               </div>
-              <p className="text-xs text-sky-950 sm:col-span-2">
-                Commission-only rule: Customer pays the truck owner directly. Attached bilties will
-                NOT enter customer freight receivables; only the agreed commission above enters the
-                organization&apos;s accounts.
-              </p>
+              <p className="text-xs text-sky-950 sm:col-span-2">{f.tripForm.commRule}</p>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="notes">Dispatch Notes (optional)</Label>
+            <Label htmlFor="notes">{f.tripForm.dispatchNotes}</Label>
             <Textarea
               id="notes"
               rows={2}
-              placeholder="e.g. Multan unloading first, then Lahore"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -415,22 +401,20 @@ export function NewTripForm({
         </CardContent>
       </Card>
 
-      {/* Attach Unassigned Bilties with Multiple Delivery Stops */}
+      {/* Attach Unassigned Bilties */}
       <Card>
         <CardHeader>
           <CardTitle>
-            2. Attach {labels.bilties} to This Gaari ({selectedCount} selected)
+            {f.tripForm.step2Title} ({selectedCount})
           </CardTitle>
-          <CardDescription>
-            Only unassigned bookings are shown — a bilty cannot be placed on two active trips at once.
-          </CardDescription>
+          <CardDescription>{f.tripForm.step2Desc}</CardDescription>
         </CardHeader>
         <CardContent>
           {unassignedBookings.length === 0 ? (
             <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-              No unassigned bilties available.{" "}
+              {f.tripForm.noUnassigned}{" "}
               <Link href="/bilties/new" className="font-semibold text-primary hover:underline">
-                Create a new bilty first
+                {f.tripForm.createFirstBilty}
               </Link>
               .
             </div>
@@ -455,11 +439,14 @@ export function NewTripForm({
                       />
                       <div>
                         <p className="font-semibold">
-                          {b.bilty_number} · {b.origin} → {b.destination}
+                          <span dir="ltr" className="inline-block font-mono">
+                            {b.bilty_number}
+                          </span>{" "}
+                          · {b.origin} → {b.destination}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {formatDateKarachi(b.booking_date)} · Payer: {b.payer_name} ·{" "}
-                          {b.package_count} pkg ({b.goods_description}) ·{" "}
+                          {formatDateKarachi(b.booking_date)} · {b.payer_name} · {b.package_count}{" "}
+                          pkg ({b.goods_description}) ·{" "}
                           <strong className="tabular-nums text-foreground">
                             {formatPkr(b.agreed_freight_paisa)}
                           </strong>
@@ -468,11 +455,12 @@ export function NewTripForm({
                     </label>
 
                     {isSelected && (
-                      <div className="flex items-center gap-2 pl-7 sm:pl-0">
+                      <div className="flex items-center gap-2 ps-7 sm:ps-0">
                         <div>
-                          <Label className="text-[11px]">Stop #</Label>
+                          <Label className="text-[11px]">{f.tripForm.stopNo}</Label>
                           <Input
                             type="number"
+                            dir="ltr"
                             min="1"
                             className="h-8 w-16"
                             value={cfg.stopOrder}
@@ -480,7 +468,7 @@ export function NewTripForm({
                           />
                         </div>
                         <div>
-                          <Label className="text-[11px]">Stop City</Label>
+                          <Label className="text-[11px]">{f.tripForm.stopCity}</Label>
                           <Input
                             className="h-8 w-32"
                             value={cfg.stopCity}
@@ -499,18 +487,18 @@ export function NewTripForm({
 
       <div className="flex justify-end gap-3">
         <Button asChild variant="outline" type="button">
-          <Link href="/trips">Cancel</Link>
+          <Link href="/trips">{f.common.cancel}</Link>
         </Button>
         <Button type="submit" size="lg" disabled={saving || unassignedBookings.length === 0}>
           {saving ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Dispatching Gaari...
+              {f.tripForm.submittingBtn}
             </>
           ) : (
             <>
               <TruckIcon className="h-4 w-4" />
-              Dispatch Gaari ({selectedCount} {selectedCount === 1 ? labels.bilty : labels.bilties})
+              {f.tripForm.submitBtn} ({selectedCount})
             </>
           )}
         </Button>

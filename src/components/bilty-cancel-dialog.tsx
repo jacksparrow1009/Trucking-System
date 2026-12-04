@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useI18n } from "@/components/i18n-provider";
 
 export function CancelBiltyDialog({
   bookingId,
@@ -23,6 +24,7 @@ export function CancelBiltyDialog({
   biltyNumber: string;
 }) {
   const router = useRouter();
+  const { f } = useI18n();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
@@ -57,16 +59,15 @@ export function CancelBiltyDialog({
       <DialogTrigger asChild>
         <Button variant="ghost" className="text-destructive hover:text-destructive">
           <Ban className="h-4 w-4" />
-          Cancel Bilty
+          {f.paymentForm.cancelBiltyBtn}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Cancel {biltyNumber}</DialogTitle>
-          <DialogDescription>
-            The bilty record stays in organization history marked Cancelled and is removed from customer
-            dues. Blocked if delivered or if active payments are allocated.
-          </DialogDescription>
+          <DialogTitle>
+            {f.paymentForm.cancelBiltyTitle} {biltyNumber}
+          </DialogTitle>
+          <DialogDescription>{f.paymentForm.cancelBiltyDesc}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleCancel} className="space-y-4">
           {error && (
@@ -75,22 +76,21 @@ export function CancelBiltyDialog({
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="cancel-reason">Cancellation Reason *</Label>
+            <Label htmlFor="cancel-reason">{f.paymentForm.cancelReason}</Label>
             <Textarea
               id="cancel-reason"
               required
               minLength={3}
-              placeholder="e.g. Party postponed shipment / booked under wrong receiver"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Keep Active
+              {f.paymentForm.keepActiveBtn}
             </Button>
             <Button type="submit" variant="destructive" disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm Cancellation"}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : f.paymentForm.confirmCancelBtn}
             </Button>
           </div>
         </form>

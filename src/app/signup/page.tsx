@@ -9,9 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LanguageToggle } from "@/components/language-toggle";
+import { useI18n } from "@/components/i18n-provider";
 
 export default function SignupPage() {
   const router = useRouter();
+  const { locale, t, f } = useI18n();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,20 +58,22 @@ export default function SignupPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
       <div className="w-full max-w-md space-y-5">
+        <div className="flex justify-end">
+          <LanguageToggle locale={locale} />
+        </div>
+
         <div className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow">
             <Truck className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Create Individual Login</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Set up your transport organization or join with an owner&apos;s invite code.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{t.auth.createLoginTitle}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t.auth.createLoginDesc}</p>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Register</CardTitle>
-            <CardDescription>Use your own email so every bilty &amp; payment is audited to you.</CardDescription>
+            <CardTitle>{f.onboardingForm.signupRegisterTitle}</CardTitle>
+            <CardDescription>{f.onboardingForm.signupRegisterDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -84,21 +89,22 @@ export default function SignupPage() {
               )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="fullName">Full Name</Label>
+                <Label htmlFor="fullName">{t.auth.fullName}</Label>
                 <Input
                   id="fullName"
                   required
-                  placeholder="e.g. Haji Tariq Mehmood"
+                  placeholder="Haji Tariq Mehmood"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t.auth.email}</Label>
                 <Input
                   id="email"
                   type="email"
+                  dir="ltr"
                   required
                   placeholder="name@company.pk"
                   value={email}
@@ -107,10 +113,11 @@ export default function SignupPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="password">Password (min 8 characters)</Label>
+                <Label htmlFor="password">{f.onboardingForm.passwordMinLabel}</Label>
                 <Input
                   id="password"
                   type="password"
+                  dir="ltr"
                   required
                   minLength={8}
                   value={password}
@@ -122,18 +129,18 @@ export default function SignupPage() {
                 {loading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Creating account...
+                    {f.onboardingForm.creatingAccountBtn}
                   </>
                 ) : (
-                  "Create Account"
+                  t.common.createAccount
                 )}
               </Button>
             </form>
 
             <p className="mt-4 text-center text-sm text-muted-foreground">
-              Already have a login?{" "}
+              {t.auth.alreadyHaveLogin}{" "}
               <Link href="/login" className="font-semibold text-primary hover:underline">
-                Sign in
+                {t.common.signIn}
               </Link>
             </p>
           </CardContent>

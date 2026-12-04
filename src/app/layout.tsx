@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Noto_Sans_Arabic } from "next/font/google";
 import { getServerLocale } from "@/lib/i18n/server";
+import { I18nProvider } from "@/components/i18n-provider";
 import "./globals.css";
 
 const notoSansArabic = Noto_Sans_Arabic({
@@ -26,13 +27,13 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      dir={locale === "ur" ? "rtl" : "ltr"}
+      dir="ltr"
       className={notoSansArabic.variable}
     >
       <body
         className={`min-h-screen ${locale === "ur" ? "font-urdu leading-relaxed" : "font-sans"}`}
       >
-        {children}
+        <I18nProvider locale={locale}>{children}</I18nProvider>
       </body>
     </html>
   );

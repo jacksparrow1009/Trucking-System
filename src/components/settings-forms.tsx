@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useI18n } from "@/components/i18n-provider";
 import type { OrganizationLabels } from "@/lib/labels";
 import type { Organization, OrganizationMembership, StaffRole } from "@/lib/types";
 
@@ -36,8 +37,8 @@ export function SettingsForms({
   invitations: InvitationRow[];
 }) {
   const router = useRouter();
+  const { t, f } = useI18n();
 
-  // Organization profile & local wording
   const [name, setName] = useState(organization.name);
   const [addaLocation, setAddaLocation] = useState(organization.adda_location);
   const [phone, setPhone] = useState(organization.phone ?? "");
@@ -47,7 +48,6 @@ export function SettingsForms({
   const [savingLabels, setSavingLabels] = useState(false);
   const [labelMsg, setLabelMsg] = useState<string | null>(null);
 
-  // Staff invite
   const [invEmail, setInvEmail] = useState("");
   const [invName, setInvName] = useState("");
   const [invRole, setInvRole] = useState<StaffRole>("clerk");
@@ -122,7 +122,10 @@ export function SettingsForms({
     router.refresh();
   }
 
-  async function handleStaffChange(membershipId: string, patch: { role?: StaffRole; status?: "active" | "disabled" }) {
+  async function handleStaffChange(
+    membershipId: string,
+    patch: { role?: StaffRole; status?: "active" | "disabled" }
+  ) {
     const res = await fetch("/api/organizations/staff", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -142,21 +145,18 @@ export function SettingsForms({
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 space-y-0">
           <div>
-            <CardTitle>Full Organization Ledger Export</CardTitle>
-            <CardDescription>
-              Owner-only CSV export containing all bilties, trips, payments, and linked reversals
-              with exact integer paisa and PKR values.
-            </CardDescription>
+            <CardTitle>{f.settingsForm.exportTitle}</CardTitle>
+            <CardDescription>{f.settingsForm.exportDesc}</CardDescription>
           </div>
           {isOwner ? (
             <Button asChild>
               <a href="/api/export/ledger">
                 <Download className="h-4 w-4" />
-                Export Full Ledger (CSV)
+                {f.settingsForm.exportBtn}
               </a>
             </Button>
           ) : (
-            <Badge variant="secondary">Owner Only</Badge>
+            <Badge variant="secondary">{f.settingsForm.ownerOnly}</Badge>
           )}
         </CardHeader>
       </Card>
@@ -164,11 +164,8 @@ export function SettingsForms({
       {/* Staff Management */}
       <Card>
         <CardHeader>
-          <CardTitle>Organization Staff (Owners &amp; Clerks)</CardTitle>
-          <CardDescription>
-            Clerks can book goods, dispatch trucks, confirm deliveries, and post ordinary payments.
-            Only Owners can manage staff, reverse posted entries, and export the full ledger.
-          </CardDescription>
+          <CardTitle>{f.settingsForm.staffTitle}</CardTitle>
+          <CardDescription>{f.settingsForm.staffDesc}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="divide-y rounded-md border">
@@ -179,14 +176,16 @@ export function SettingsForms({
               >
                 <div>
                   <p className="font-semibold">{m.full_name}</p>
-                  <p className="text-xs text-muted-foreground">{m.email}</p>
+                  <p dir="ltr" className="inline-block text-xs text-muted-foreground">
+                    {m.email}
+                  </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant={m.role === "owner" ? "default" : "secondary"} className="capitalize">
-                    {m.role}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={m.role === "owner" ? "default" : "secondary"}>
+                    {m.role === "owner" ? t.common.owner : t.common.clerk}
                   </Badge>
-                  <Badge variant={m.status === "active" ? "success" : "destructive"} className="capitalize">
-                    {m.status}
+                  <Badge variant={m.status === "active" ? "success" : "destructive"}>
+                    {m.status === "active" ? t.common.active : t.common.disabled}
                   </Badge>
                   {isOwner && (
                     <>
@@ -199,7 +198,7 @@ export function SettingsForms({
                           })
                         }
                       >
-                        Make {m.role === "owner" ? "Clerk" : "Owner"}
+                        {m.role === "owner" ? f.settingsForm.makeClerk : f.settingsForm.makeOwner}
                       </Button>
                       <Button
                         size="sm"
@@ -210,7 +209,7 @@ export function SettingsForms({
                           })
                         }
                       >
-                        {m.status === "active" ? "Disable" : "Enable"}
+                        {m.status === "active" ? f.settingsForm.disable : f.settingsForm.enable}
                       </Button>
                     </>
                   )}
@@ -221,7 +220,7 @@ export function SettingsForms({
 
           {isOwner && (
             <form onSubmit={handleInviteStaff} className="space-y-3 rounded-lg border bg-muted/20 p-4">
-              <p className="text-sm font-semibold">Invite New Staff Member</p>
+              <p className="text-sm font-semibold">{f.settingsForm.inviteTitle}</p>
               {inviteError && (
                 <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
                   {inviteError}
@@ -229,20 +228,21 @@ export function SettingsForms({
               )}
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1">
-                  <Label htmlFor="invName">Full Name *</Label>
+                  <Label htmlFor="invName">{f.settingsForm.fullName}</Label>
                   <Input
                     id="invName"
                     required
-                    placeholder="e.g. Kamran Munshi"
+                    placeholder="Kamran Munshi"
                     value={invName}
                     onChange={(e) => setInvName(e.target.value)}
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="invEmail">Email *</Label>
+                  <Label htmlFor="invEmail">{f.settingsForm.email}</Label>
                   <Input
                     id="invEmail"
                     type="email"
+                    dir="ltr"
                     required
                     placeholder="munshi@company.pk"
                     value={invEmail}
@@ -250,14 +250,14 @@ export function SettingsForms({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="invRole">Role</Label>
+                  <Label htmlFor="invRole">{f.settingsForm.role}</Label>
                   <Select
                     id="invRole"
                     value={invRole}
                     onChange={(e) => setInvRole(e.target.value as StaffRole)}
                   >
-                    <option value="clerk">Clerk (Munshi)</option>
-                    <option value="owner">Owner</option>
+                    <option value="clerk">{f.settingsForm.roleClerk}</option>
+                    <option value="owner">{f.settingsForm.roleOwner}</option>
                   </Select>
                 </div>
               </div>
@@ -267,7 +267,7 @@ export function SettingsForms({
                 ) : (
                   <UserPlus className="h-4 w-4" />
                 )}
-                Generate Staff Invite Code
+                {f.settingsForm.generateInviteBtn}
               </Button>
             </form>
           )}
@@ -275,7 +275,7 @@ export function SettingsForms({
           {isOwner && invitations.length > 0 && (
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase text-muted-foreground">
-                Pending Invitations (share invite code with staff to join via /onboarding)
+                {f.settingsForm.pendingInvitesTitle}
               </p>
               <div className="divide-y rounded-md border">
                 {invitations.map((inv) => (
@@ -285,8 +285,9 @@ export function SettingsForms({
                   >
                     <div>
                       <span className="font-semibold">{inv.full_name || inv.email}</span> (
-                      {inv.email}) · <span className="capitalize">{inv.role}</span>
-                      <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                      <span dir="ltr">{inv.email}</span>) ·{" "}
+                      {inv.role === "owner" ? t.common.owner : t.common.clerk}
+                      <div dir="ltr" className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                         Code: {inv.token}
                       </div>
                     </div>
@@ -302,7 +303,7 @@ export function SettingsForms({
                         }}
                       >
                         <Copy className="h-3.5 w-3.5" />
-                        {copiedToken === inv.id ? "Copied" : "Copy Code"}
+                        {copiedToken === inv.id ? f.settingsForm.copied : f.settingsForm.copyCode}
                       </Button>
                       <Button
                         type="button"
@@ -324,11 +325,8 @@ export function SettingsForms({
       {/* Organization Profile & Adjustable Local Print Labels */}
       <Card>
         <CardHeader>
-          <CardTitle>Organization Profile &amp; Local Document Labels</CardTitle>
-          <CardDescription>
-            Adjust Maripur wording and Bilty print labels easily after pilot feedback from
-            transporters.
-          </CardDescription>
+          <CardTitle>{f.settingsForm.profileTitle}</CardTitle>
+          <CardDescription>{f.settingsForm.profileDesc}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSaveSettings} className="space-y-4">
@@ -341,7 +339,7 @@ export function SettingsForms({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Organization Name</Label>
+                <Label>{f.settingsForm.orgName}</Label>
                 <Input
                   disabled={!isOwner}
                   value={name}
@@ -349,7 +347,7 @@ export function SettingsForms({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Primary Adda / HQ Location</Label>
+                <Label>{f.settingsForm.addaLocation}</Label>
                 <Input
                   disabled={!isOwner}
                   value={addaLocation}
@@ -357,23 +355,25 @@ export function SettingsForms({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Organization Phone (shown on Bilty print)</Label>
+                <Label>{f.settingsForm.orgPhone}</Label>
                 <Input
                   disabled={!isOwner}
+                  dir="ltr"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Bilty Prefix (e.g. BLT, SST)</Label>
+                <Label>{f.settingsForm.biltyPrefix}</Label>
                 <Input
                   disabled={!isOwner}
+                  dir="ltr"
                   value={biltyPrefix}
                   onChange={(e) => setBiltyPrefix(e.target.value.toUpperCase())}
                 />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label>Organization Address (shown on Bilty print)</Label>
+                <Label>{f.settingsForm.orgAddress}</Label>
                 <Input
                   disabled={!isOwner}
                   value={address}
@@ -383,7 +383,7 @@ export function SettingsForms({
             </div>
 
             <div className="border-t pt-4">
-              <p className="mb-3 text-sm font-semibold">Custom Document &amp; Print Labels</p>
+              <p className="mb-3 text-sm font-semibold">{f.settingsForm.customLabelsTitle}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {(
                   [
@@ -418,7 +418,7 @@ export function SettingsForms({
                 {savingLabels ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  "Save Organization Settings"
+                  f.settingsForm.saveSettingsBtn
                 )}
               </Button>
             )}

@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useI18n } from "@/components/i18n-provider";
 import { formatPkr, paisaToInputString, parsePkrToPaisa } from "@/lib/format";
 
 export interface OpenBiltyOption {
@@ -37,6 +38,7 @@ export function AllocateReceiptDialog({
   openBilties: OpenBiltyOption[];
 }) {
   const router = useRouter();
+  const { f } = useI18n();
   const [open, setOpen] = useState(false);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -108,12 +110,14 @@ export function AllocateReceiptDialog({
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
           <Split className="h-3.5 w-3.5" />
-          Allocate ({formatPkr(unallocatedPaisa)})
+          {f.paymentForm.allocateBtn} (<span className="tabular-nums">{formatPkr(unallocatedPaisa)}</span>)
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>Allocate On-Account Receipt {receiptNumber}</DialogTitle>
+          <DialogTitle>
+            {f.paymentForm.allocateTitle} {receiptNumber}
+          </DialogTitle>
           <DialogDescription>
             Remaining unallocated balance:{" "}
             <strong className="tabular-nums text-foreground">{formatPkr(unallocatedPaisa)}</strong>.
@@ -164,7 +168,7 @@ export function AllocateReceiptDialog({
                         setAmounts((prev) => ({ ...prev, [b.id]: paisaToInputString(fill) }));
                       }}
                     >
-                      Fill
+                      {f.common.fill}
                     </Button>
                   </div>
                 </div>
@@ -185,13 +189,13 @@ export function AllocateReceiptDialog({
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              {f.common.cancel}
             </Button>
             <Button
               type="submit"
               disabled={saving || openBilties.length === 0 || totalPlannedPaisa <= 0}
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm Allocation"}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : f.paymentForm.confirmAllocBtn}
             </Button>
           </div>
         </form>
@@ -210,6 +214,7 @@ export function ReversePaymentDialog({
   amountPaisa: number;
 }) {
   const router = useRouter();
+  const { f } = useI18n();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
@@ -245,15 +250,16 @@ export function ReversePaymentDialog({
       <DialogTrigger asChild>
         <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive">
           <RotateCcw className="h-3.5 w-3.5" />
-          Reverse
+          {f.paymentForm.reverseBtn}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Reverse Posted Entry {receiptNumber}</DialogTitle>
+          <DialogTitle>
+            {f.paymentForm.reverseTitle} {receiptNumber}
+          </DialogTitle>
           <DialogDescription>
-            Owner-only action. Original entry ({formatPkr(amountPaisa)}) is preserved in audit history
-            and a linked counter-entry will be posted immediately.
+            {f.paymentForm.reverseDesc} (<span className="tabular-nums">{formatPkr(amountPaisa)}</span>)
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleReverse} className="space-y-4">
@@ -263,22 +269,21 @@ export function ReversePaymentDialog({
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor={`rev-reason-${paymentId}`}>Reason for Reversal *</Label>
+            <Label htmlFor={`rev-reason-${paymentId}`}>{f.paymentForm.reverseReason}</Label>
             <Textarea
               id={`rev-reason-${paymentId}`}
               required
               minLength={3}
-              placeholder="e.g. Entered wrong party / cheque bounced"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              {f.common.cancel}
             </Button>
             <Button type="submit" variant="destructive" disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Post Linked Reversal"}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : f.paymentForm.postReversalBtn}
             </Button>
           </div>
         </form>

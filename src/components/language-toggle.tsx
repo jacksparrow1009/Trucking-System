@@ -25,10 +25,10 @@ export function LanguageToggle({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ locale: next }),
       });
-      // Update document dir immediately for snappy feel before server refresh
+      // Update document lang immediately for snappy feel before server refresh; keep LTR layout
       if (typeof document !== "undefined") {
         document.documentElement.lang = next;
-        document.documentElement.dir = next === "ur" ? "rtl" : "ltr";
+        document.documentElement.dir = "ltr";
       }
       router.refresh();
     } finally {

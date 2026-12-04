@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { QuickAddPartyDialog } from "@/components/quick-add-party-dialog";
 import { PartyCombobox } from "@/components/party-combobox";
+import { useI18n } from "@/components/i18n-provider";
 import { formatDateKarachi, formatPkr, todayKarachiDate } from "@/lib/format";
 import { generateIdempotencyKey } from "@/lib/utils";
 import type { OrganizationLabels } from "@/lib/labels";
@@ -22,6 +23,7 @@ interface NewBiltyFormProps {
 }
 
 export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
+  const { isUrdu, f } = useI18n();
   const [parties, setParties] = useState<Party[]>(initialParties);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => generateIdempotencyKey());
 
@@ -118,13 +120,11 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
       });
       const json = await res.json();
       if (!res.ok) {
-        // Keep ALL entered form values AND same idempotencyKey so safe retry works
         setStatus("error");
         setErrorMessage(json.error ?? "Failed to save bilty. Your entries are kept — click Retry.");
         return;
       }
 
-      // Only show bilty as issued AFTER server confirms it!
       setIssuedBilty(json.booking as Booking);
       setStatus("confirmed");
     } catch {
@@ -142,12 +142,15 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
           <div className="flex items-center gap-2 text-emerald-800">
             <CheckCircle2 className="h-6 w-6" />
             <CardTitle className="text-xl">
-              {labels.bilty} Issued: {issuedBilty.bilty_number}
+              {f.biltyForm.issuedPrefix}:{" "}
+              <span dir="ltr" className="inline-block font-mono">
+                {issuedBilty.bilty_number}
+              </span>
             </CardTitle>
           </div>
           <CardDescription className="text-emerald-900">
-            Confirmed by server on {formatDateKarachi(issuedBilty.booking_date)} ·{" "}
-            {issuedBilty.origin} → {issuedBilty.destination} ·{" "}
+            {formatDateKarachi(issuedBilty.booking_date)} · {issuedBilty.origin} →{" "}
+            {issuedBilty.destination} ·{" "}
             <strong className="tabular-nums">{formatPkr(issuedBilty.agreed_freight_paisa)}</strong>
           </CardDescription>
         </CardHeader>
@@ -155,21 +158,21 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
           <Button asChild size="lg">
             <Link href={`/bilties/${issuedBilty.id}/print`}>
               <Printer className="h-4 w-4" />
-              Print / Save PDF {labels.bilty}
+              {f.biltyForm.printBtn}
             </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link href={`/payments/new?booking_id=${issuedBilty.id}&party_id=${issuedBilty.payer_party_id}`}>
               <Banknote className="h-4 w-4" />
-              Record Payment
+              {f.biltyForm.recordPayBtn}
             </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
-            <Link href={`/bilties/${issuedBilty.id}`}>View {labels.bilty} Details</Link>
+            <Link href={`/bilties/${issuedBilty.id}`}>{f.biltyForm.viewDetailsBtn}</Link>
           </Button>
           <Button type="button" variant="secondary" size="lg" onClick={resetForNextBilty}>
             <PlusCircle className="h-4 w-4" />
-            Book Another {labels.bilty}
+            {f.biltyForm.bookAnotherBtn}
           </Button>
         </CardContent>
       </Card>
@@ -183,7 +186,7 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
           <span>{errorMessage}</span>
           <Button type="submit" size="sm" variant="destructive" className="shrink-0">
             <RefreshCw className="h-3.5 w-3.5" />
-            Retry Save
+            {f.common.retrySave}
           </Button>
         </div>
       )}
@@ -191,24 +194,22 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <div>
-            <CardTitle>1. Parties (Sender, Receiver &amp; Freight Payer)</CardTitle>
-            <CardDescription>
-              Use Tab to move quickly between fields or add a new party inline.
-            </CardDescription>
+            <CardTitle>{f.biltyForm.step1Title}</CardTitle>
+            <CardDescription>{f.biltyForm.step1Desc}</CardDescription>
           </div>
           <QuickAddPartyDialog
             defaultType="customer"
-            triggerLabel="+ Quick Add Party"
+            triggerLabel={f.biltyForm.addPartyBtn}
             onPartyCreated={(p) => handlePartyAdded(p)}
           />
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label htmlFor="sender">{labels.senderLabel} *</Label>
+              <Label htmlFor="sender">{isUrdu ? f.biltyForm.senderLabel : labels.senderLabel} *</Label>
               <QuickAddPartyDialog
                 defaultType="customer"
-                triggerLabel="+ Add Sender"
+                triggerLabel={f.biltyForm.addSenderBtn}
                 onPartyCreated={(p) => handlePartyAdded(p, "sender")}
               />
             </div>
@@ -217,7 +218,7 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
               required
               parties={parties}
               value={senderPartyId}
-              placeholder="Type sender name, city, or phone..."
+              placeholder={f.biltyForm.senderPlaceholder}
               onChange={(id, found) => {
                 setSenderPartyId(id);
                 if (found?.phone) setSenderPhone(found.phone);
@@ -227,10 +228,12 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label htmlFor="receiver">{labels.receiverLabel} *</Label>
+              <Label htmlFor="receiver">
+                {isUrdu ? f.biltyForm.receiverLabel : labels.receiverLabel} *
+              </Label>
               <QuickAddPartyDialog
                 defaultType="customer"
-                triggerLabel="+ Add Receiver"
+                triggerLabel={f.biltyForm.addReceiverBtn}
                 onPartyCreated={(p) => handlePartyAdded(p, "receiver")}
               />
             </div>
@@ -239,7 +242,7 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
               required
               parties={parties}
               value={receiverPartyId}
-              placeholder="Type receiver name, city, or phone..."
+              placeholder={f.biltyForm.receiverPlaceholder}
               onChange={(id, found) => {
                 setReceiverPartyId(id);
                 if (found?.phone) setReceiverPhone(found.phone);
@@ -249,9 +252,10 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="senderPhone">Sender Phone (optional)</Label>
+            <Label htmlFor="senderPhone">{f.biltyForm.senderPhone}</Label>
             <Input
               id="senderPhone"
+              dir="ltr"
               placeholder="0300-0000000"
               value={senderPhone}
               onChange={(e) => setSenderPhone(e.target.value)}
@@ -259,9 +263,10 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="receiverPhone">Receiver Phone (optional)</Label>
+            <Label htmlFor="receiverPhone">{f.biltyForm.receiverPhone}</Label>
             <Input
               id="receiverPhone"
+              dir="ltr"
               placeholder="0300-0000000"
               value={receiverPhone}
               onChange={(e) => setReceiverPhone(e.target.value)}
@@ -269,25 +274,27 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="payerRole">Who Pays Freight? *</Label>
+            <Label htmlFor="payerRole">{f.biltyForm.whoPays}</Label>
             <Select
               id="payerRole"
               value={payerRole}
               onChange={(e) => setPayerRole(e.target.value as PayerRole)}
             >
-              <option value="sender">Sender pays</option>
-              <option value="receiver">Receiver pays (To-Pay)</option>
-              <option value="other">Another Account Customer</option>
+              <option value="sender">{f.biltyForm.payerSender}</option>
+              <option value="receiver">{f.biltyForm.payerReceiver}</option>
+              <option value="other">{f.biltyForm.payerOther}</option>
             </Select>
           </div>
 
           {payerRole === "other" && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="otherPayer">{labels.payerLabel} *</Label>
+                <Label htmlFor="otherPayer">
+                  {isUrdu ? f.biltyForm.otherPayerLabel : labels.payerLabel} *
+                </Label>
                 <QuickAddPartyDialog
                   defaultType="customer"
-                  triggerLabel="+ Add Payer"
+                  triggerLabel={f.biltyForm.addPayerBtn}
                   onPartyCreated={(p) => handlePartyAdded(p, "payer")}
                 />
               </div>
@@ -296,7 +303,7 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
                 required
                 parties={parties}
                 value={otherPayerId}
-                placeholder="Type account customer name..."
+                placeholder={f.biltyForm.otherPayerPlaceholder}
                 onChange={(id) => setOtherPayerId(id)}
               />
             </div>
@@ -306,21 +313,22 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>2. Route, Goods &amp; Freight</CardTitle>
+          <CardTitle>{f.biltyForm.step2Title}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <Label htmlFor="bookingDate">Booking Date (Karachi) *</Label>
+            <Label htmlFor="bookingDate">{f.biltyForm.bookingDate}</Label>
             <Input
               id="bookingDate"
               type="date"
+              dir="ltr"
               required
               value={bookingDate}
               onChange={(e) => setBookingDate(e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="origin">Origin *</Label>
+            <Label htmlFor="origin">{f.biltyForm.origin}</Label>
             <Input
               id="origin"
               required
@@ -330,32 +338,37 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="destination">Destination *</Label>
+            <Label htmlFor="destination">{f.biltyForm.destination}</Label>
             <Input
               id="destination"
               required
-              placeholder="e.g. Multan, Lahore, Quetta"
+              placeholder={f.biltyForm.destinationPlaceholder}
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
             />
           </div>
 
           <div className="space-y-1.5 sm:col-span-3">
-            <Label htmlFor="goodsDescription">{labels.goodsLabel} *</Label>
+            <Label htmlFor="goodsDescription">
+              {isUrdu ? f.biltyForm.goodsDesc : labels.goodsLabel} *
+            </Label>
             <Input
               id="goodsDescription"
               required
-              placeholder="e.g. 120 bags fertilizers / textile cartons / auto parts"
+              placeholder={f.biltyForm.goodsPlaceholder}
               value={goodsDescription}
               onChange={(e) => setGoodsDescription(e.target.value)}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="packageCount">{labels.packagesLabel} *</Label>
+            <Label htmlFor="packageCount">
+              {isUrdu ? f.biltyForm.packages : labels.packagesLabel} *
+            </Label>
             <Input
               id="packageCount"
               type="number"
+              dir="ltr"
               min="1"
               step="1"
               required
@@ -365,10 +378,11 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="weightKg">Weight in kg (optional)</Label>
+            <Label htmlFor="weightKg">{f.biltyForm.weightKg}</Label>
             <Input
               id="weightKg"
               type="number"
+              dir="ltr"
               min="0"
               step="0.01"
               placeholder="e.g. 4500"
@@ -378,13 +392,16 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="agreedFreight">{labels.freightLabel} (PKR) *</Label>
+            <Label htmlFor="agreedFreight">
+              {isUrdu ? f.biltyForm.agreedFreight : `${labels.freightLabel} (PKR) *`}
+            </Label>
             <Input
               id="agreedFreight"
               type="text"
+              dir="ltr"
               inputMode="decimal"
               required
-              placeholder="e.g. 60000"
+              placeholder="60000"
               className="tabular-nums font-semibold"
               value={agreedFreight}
               onChange={(e) => setAgreedFreight(e.target.value)}
@@ -392,11 +409,11 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
           </div>
 
           <div className="space-y-1.5 sm:col-span-3">
-            <Label htmlFor="notes">Notes / Special Instructions (optional)</Label>
+            <Label htmlFor="notes">{f.biltyForm.notesLabel}</Label>
             <Textarea
               id="notes"
               rows={2}
-              placeholder="e.g. Unload at Ghalla Mandi Gate 2"
+              placeholder={f.biltyForm.notesPlaceholder}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -406,16 +423,16 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
 
       <div className="flex items-center justify-end gap-3">
         <Button asChild variant="outline" type="button">
-          <Link href="/bilties">Cancel</Link>
+          <Link href="/bilties">{f.common.cancel}</Link>
         </Button>
         <Button type="submit" size="lg" disabled={status === "saving"}>
           {status === "saving" ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Saving &amp; Issuing {labels.bilty}...
+              {f.biltyForm.submittingBtn}
             </>
           ) : (
-            `Save & Issue ${labels.bilty}`
+            f.biltyForm.submitBtn
           )}
         </Button>
       </div>

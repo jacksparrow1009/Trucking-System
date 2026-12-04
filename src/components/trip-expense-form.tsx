@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { useI18n } from "@/components/i18n-provider";
 import { todayKarachiDate } from "@/lib/format";
 import { generateIdempotencyKey } from "@/lib/utils";
 import type { ExpenseCategory, ExpenseFundingSource, PaymentMethod } from "@/lib/types";
 
 export function TripExpenseForm({ tripId }: { tripId: string }) {
   const router = useRouter();
+  const { f } = useI18n();
   const [idempotencyKey, setIdempotencyKey] = useState(() => generateIdempotencyKey());
   const [expenseDate, setExpenseDate] = useState(todayKarachiDate());
   const [category, setCategory] = useState<ExpenseCategory>("diesel");
@@ -60,11 +62,8 @@ export function TripExpenseForm({ tripId }: { tripId: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border bg-muted/20 p-4">
-      <p className="text-sm font-semibold">Record Owned-Gaari Trip Expense</p>
-      <p className="text-xs text-muted-foreground">
-        Choosing &ldquo;From Driver Advance&rdquo; reduces the driver&apos;s outstanding advance
-        without taking cash out of the drawer a second time.
-      </p>
+      <p className="text-sm font-semibold">{f.tripExpenseForm.title}</p>
+      <p className="text-xs text-muted-foreground">{f.tripExpenseForm.helper}</p>
       {error && (
         <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
           {error}
@@ -72,69 +71,75 @@ export function TripExpenseForm({ tripId }: { tripId: string }) {
       )}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1">
-          <Label>Date</Label>
-          <Input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} />
+          <Label>{f.tripExpenseForm.date}</Label>
+          <Input
+            type="date"
+            dir="ltr"
+            value={expenseDate}
+            onChange={(e) => setExpenseDate(e.target.value)}
+          />
         </div>
         <div className="space-y-1">
-          <Label>Category</Label>
+          <Label>{f.tripExpenseForm.category}</Label>
           <Select
             value={category}
             onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
           >
-            <option value="diesel">Diesel / Fuel</option>
-            <option value="toll">Toll / Motorway</option>
-            <option value="driver_bhatta">Driver Bhatta / Food</option>
-            <option value="repair">Repair / Tyre</option>
-            <option value="loading_unloading">Loading / Unloading</option>
-            <option value="police_challan">Challan / Barrier</option>
-            <option value="other">Other</option>
+            <option value="diesel">{f.tripExpenseForm.catDiesel}</option>
+            <option value="toll">{f.tripExpenseForm.catToll}</option>
+            <option value="driver_bhatta">{f.tripExpenseForm.catBhatta}</option>
+            <option value="repair">{f.tripExpenseForm.catRepair}</option>
+            <option value="loading_unloading">{f.tripExpenseForm.catLoading}</option>
+            <option value="police_challan">{f.tripExpenseForm.catChallan}</option>
+            <option value="other">{f.tripExpenseForm.catOther}</option>
           </Select>
         </div>
         <div className="space-y-1">
-          <Label>Amount (PKR) *</Label>
+          <Label>{f.common.amountPkr} *</Label>
           <Input
             type="text"
+            dir="ltr"
             inputMode="decimal"
             required
-            placeholder="e.g. 12000"
+            placeholder="12000"
             className="tabular-nums font-semibold"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
         </div>
         <div className="space-y-1 sm:col-span-2">
-          <Label>Description / Receipt Note *</Label>
+          <Label>{f.tripExpenseForm.description}</Label>
           <Input
             required
-            placeholder="e.g. PSO Moro 45L Diesel slip #442"
+            placeholder={f.tripExpenseForm.descPlaceholder}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
         <div className="space-y-1">
-          <Label>Funded From</Label>
+          <Label>{f.tripExpenseForm.fundedFrom}</Label>
           <Select
             value={fundingSource}
             onChange={(e) => setFundingSource(e.target.value as ExpenseFundingSource)}
           >
-            <option value="driver_advance">From Driver Advance (Settles Advance)</option>
-            <option value="office_direct">Paid Directly by Organization</option>
+            <option value="driver_advance">{f.tripExpenseForm.fromAdvance}</option>
+            <option value="office_direct">{f.tripExpenseForm.fromOrgDirect}</option>
           </Select>
         </div>
         {fundingSource === "office_direct" && (
           <div className="space-y-1">
-            <Label>Payment Method</Label>
+            <Label>{f.tripExpenseForm.payMethod}</Label>
             <Select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-              <option value="cash">Cash (Drawer)</option>
-              <option value="bank_transfer">Bank Transfer</option>
-              <option value="digital">JazzCash / EasyPaisa</option>
+              <option value="cash">{f.paymentForm.methodCash}</option>
+              <option value="bank_transfer">{f.paymentForm.methodBank}</option>
+              <option value="digital">{f.paymentForm.methodDigital}</option>
             </Select>
           </div>
         )}
       </div>
       <Button type="submit" size="sm" disabled={saving}>
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-        Add Trip Expense
+        {f.tripExpenseForm.addBtn}
       </Button>
     </form>
   );

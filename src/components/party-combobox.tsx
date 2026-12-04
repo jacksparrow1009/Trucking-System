@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { filterPartiesByQuery } from "@/lib/party-search";
+import { useI18n } from "@/components/i18n-provider";
 import type { Party } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -22,11 +23,12 @@ export function PartyCombobox({
   parties,
   value,
   onChange,
-  placeholder = "Search party by name, city, or phone...",
+  placeholder,
   required = false,
   allowClear = false,
   showType = false,
 }: PartyComboboxProps) {
+  const { f } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -103,7 +105,7 @@ export function PartyCombobox({
       )}
 
       <div className="relative flex items-center">
-        <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+        <Search className="pointer-events-none absolute start-3 h-4 w-4 text-muted-foreground" />
         <input
           ref={inputRef}
           id={id}
@@ -112,7 +114,7 @@ export function PartyCombobox({
           aria-expanded={open}
           aria-autocomplete="list"
           autoComplete="off"
-          placeholder={placeholder}
+          placeholder={placeholder ?? f.paymentForm.partyPlaceholder}
           value={open ? query : displayLabel}
           onFocus={() => {
             setOpen(true);
@@ -123,9 +125,9 @@ export function PartyCombobox({
             setQuery(e.target.value);
           }}
           onKeyDown={handleKeyDown}
-          className="flex h-10 w-full rounded-md border border-input bg-card pl-9 pr-14 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-10 w-full rounded-md border border-input bg-card pe-14 ps-9 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
-        <div className="absolute right-2 flex items-center gap-0.5">
+        <div className="absolute end-2 flex items-center gap-0.5">
           {allowClear && value && (
             <button
               type="button"
@@ -158,9 +160,7 @@ export function PartyCombobox({
       {open && (
         <div className="absolute z-40 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-card py-1 shadow-lg">
           {filtered.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-muted-foreground">
-              No matching parties. Use &ldquo;+ Add&rdquo; above to create one.
-            </div>
+            <div className="px-3 py-2 text-xs text-muted-foreground">{f.common.noMatches}</div>
           ) : (
             filtered.map((p, idx) => {
               const isSelected = p.id === value;

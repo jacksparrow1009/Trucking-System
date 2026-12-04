@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useI18n } from "@/components/i18n-provider";
 import type { Party, PartyType } from "@/lib/types";
 
 interface QuickAddPartyDialogProps {
@@ -24,9 +25,10 @@ interface QuickAddPartyDialogProps {
 
 export function QuickAddPartyDialog({
   defaultType = "customer",
-  triggerLabel = "+ Quick Add Party",
+  triggerLabel,
   onPartyCreated,
 }: QuickAddPartyDialogProps) {
+  const { f } = useI18n();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [partyType, setPartyType] = useState<PartyType>(defaultType);
@@ -73,15 +75,13 @@ export function QuickAddPartyDialog({
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm">
           <UserPlus className="h-3.5 w-3.5" />
-          {triggerLabel}
+          {triggerLabel ?? f.quickParty.trigger}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Quick Add Party</DialogTitle>
-          <DialogDescription>
-            Add a sender, receiver, customer, truck owner, or driver without leaving this screen.
-          </DialogDescription>
+          <DialogTitle>{f.quickParty.title}</DialogTitle>
+          <DialogDescription>{f.quickParty.desc}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSave} className="space-y-3">
           {error && (
@@ -90,34 +90,35 @@ export function QuickAddPartyDialog({
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="qp-name">Party Name *</Label>
+            <Label htmlFor="qp-name">{f.quickParty.nameLabel}</Label>
             <Input
               id="qp-name"
               required
               autoFocus
-              placeholder="e.g. Al-Falah Trading Co."
+              placeholder={f.quickParty.namePlaceholder}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="qp-type">Type</Label>
+              <Label htmlFor="qp-type">{f.quickParty.typeLabel}</Label>
               <Select
                 id="qp-type"
                 value={partyType}
                 onChange={(e) => setPartyType(e.target.value as PartyType)}
               >
-                <option value="customer">Customer / Party</option>
-                <option value="truck_owner">Truck Owner (Malik)</option>
-                <option value="driver">Driver</option>
-                <option value="both">Customer &amp; Truck Owner</option>
+                <option value="customer">{f.quickParty.typeCustomer}</option>
+                <option value="truck_owner">{f.quickParty.typeTruckOwner}</option>
+                <option value="driver">{f.quickParty.typeDriver}</option>
+                <option value="both">{f.quickParty.typeBoth}</option>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="qp-phone">Phone</Label>
+              <Label htmlFor="qp-phone">{f.common.phone}</Label>
               <Input
                 id="qp-phone"
+                dir="ltr"
                 placeholder="0300-1234567"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -125,20 +126,20 @@ export function QuickAddPartyDialog({
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="qp-city">City</Label>
+            <Label htmlFor="qp-city">{f.common.city}</Label>
             <Input
               id="qp-city"
-              placeholder="e.g. Karachi, Multan, Lahore"
+              placeholder={f.quickParty.cityPlaceholder}
               value={city}
               onChange={(e) => setCity(e.target.value)}
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              {f.common.cancel}
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Party"}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : f.quickParty.saveBtn}
             </Button>
           </div>
         </form>

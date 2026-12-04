@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrangementBadge } from "@/components/status-badges";
 import { QuickAddPartyDialog } from "@/components/quick-add-party-dialog";
+import { useI18n } from "@/components/i18n-provider";
 import type { Party, TripArrangement, Truck } from "@/lib/types";
 
 interface TrucksManagerProps {
@@ -24,6 +25,7 @@ export function TrucksManager({
   gaariLabel,
 }: TrucksManagerProps) {
   const router = useRouter();
+  const { locale, isUrdu, f } = useI18n();
   const [trucks, setTrucks] = useState<Truck[]>(initialTrucks);
   const [parties, setParties] = useState<Party[]>(initialParties);
   const [search, setSearch] = useState("");
@@ -119,10 +121,10 @@ export function TrucksManager({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>{editingId ? `Edit Saved ${gaariLabel}` : `Register a ${gaariLabel}`}</CardTitle>
-          <CardDescription>
-            Saved gaaris auto-fill driver, arrangement, and truck owner (Malik) when dispatching.
-          </CardDescription>
+          <CardTitle>
+            {editingId ? f.directoriesForm.editTruckTitle : f.directoriesForm.registerTruckTitle}
+          </CardTitle>
+          <CardDescription>{f.directoriesForm.truckDesc}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -133,43 +135,46 @@ export function TrucksManager({
             )}
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
-                <Label htmlFor="t-reg">{gaariLabel} *</Label>
+                <Label htmlFor="t-reg">
+                  {isUrdu ? f.directoriesForm.regNoLabel : `${gaariLabel} *`}
+                </Label>
                 <Input
                   id="t-reg"
                   required
-                  placeholder="e.g. TKR-842"
+                  dir="ltr"
+                  placeholder="TKR-842"
                   className="font-mono uppercase"
                   value={regNo}
                   onChange={(e) => setRegNo(e.target.value.toUpperCase())}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="t-own">Default Arrangement</Label>
+                <Label htmlFor="t-own">{f.directoriesForm.defaultArrangement}</Label>
                 <Select
                   id="t-own"
                   value={ownershipType}
                   onChange={(e) => setOwnershipType(e.target.value as TripArrangement)}
                 >
-                  <option value="hired">Hired Truck</option>
-                  <option value="owned">Owned Truck</option>
-                  <option value="commission">Commission Truck</option>
+                  <option value="hired">{f.tripForm.hiredTitle}</option>
+                  <option value="owned">{f.tripForm.ownedTitle}</option>
+                  <option value="commission">{f.tripForm.commTitle}</option>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="t-vtype">Vehicle Type (optional)</Label>
+                <Label htmlFor="t-vtype">{f.directoriesForm.vehicleType}</Label>
                 <Input
                   id="t-vtype"
-                  placeholder="e.g. 10-Wheeler, Bedford, 22-Wheeler"
+                  placeholder="10-Wheeler / Bedford"
                   value={vehicleType}
                   onChange={(e) => setVehicleType(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="t-owner">Truck Owner (Malik)</Label>
+                  <Label htmlFor="t-owner">{f.directoriesForm.truckOwner}</Label>
                   <QuickAddPartyDialog
                     defaultType="truck_owner"
-                    triggerLabel="+ Malik"
+                    triggerLabel={f.tripForm.addMalikBtn}
                     onPartyCreated={(p) => {
                       setParties((prev) => [...prev, p]);
                       setOwnerPartyId(p.id);
@@ -181,7 +186,7 @@ export function TrucksManager({
                   value={ownerPartyId}
                   onChange={(e) => setOwnerPartyId(e.target.value)}
                 >
-                  <option value="">None / Owned by Organization</option>
+                  <option value="">{f.directoriesForm.ownedByOrg}</option>
                   {parties.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -190,18 +195,19 @@ export function TrucksManager({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="t-dname">Default Driver Name</Label>
+                <Label htmlFor="t-dname">{f.directoriesForm.defaultDriverName}</Label>
                 <Input
                   id="t-dname"
-                  placeholder="e.g. Ustad Akram"
+                  placeholder="Ustad Akram"
                   value={driverName}
                   onChange={(e) => setDriverName(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="t-dphone">Default Driver Phone</Label>
+                <Label htmlFor="t-dphone">{f.directoriesForm.defaultDriverPhone}</Label>
                 <Input
                   id="t-dphone"
+                  dir="ltr"
                   placeholder="0302-4455667"
                   value={driverPhone}
                   onChange={(e) => setDriverPhone(e.target.value)}
@@ -215,11 +221,11 @@ export function TrucksManager({
                 ) : (
                   <PlusCircle className="h-4 w-4" />
                 )}
-                {editingId ? "Update Gaari" : "Save Gaari"}
+                {editingId ? f.directoriesForm.updateTruckBtn : f.directoriesForm.saveTruckBtn}
               </Button>
               {editingId && (
                 <Button type="button" variant="outline" onClick={resetForm}>
-                  Cancel Edit
+                  {f.directoriesForm.cancelEdit}
                 </Button>
               )}
             </div>
@@ -230,11 +236,12 @@ export function TrucksManager({
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle>Saved Gaaris ({filtered.length})</CardTitle>
-            <CardDescription>Own fleet and frequently hired adda trucks</CardDescription>
+            <CardTitle>
+              {f.directoriesForm.savedTrucksTitle} ({filtered.length})
+            </CardTitle>
           </div>
           <Input
-            placeholder="Search gaari #, driver, or Malik..."
+            placeholder={f.directoriesForm.searchTrucks}
             className="sm:w-64"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -244,19 +251,19 @@ export function TrucksManager({
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center gap-2 p-8 text-center text-sm text-muted-foreground">
               <TruckIcon className="h-6 w-6 opacity-50" />
-              No saved gaaris yet. Register your own or regular hired trucks above.
+              —
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-start text-sm">
                 <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-3">{gaariLabel}</th>
-                    <th className="px-4 py-3">Arrangement</th>
-                    <th className="px-4 py-3">Vehicle Type</th>
-                    <th className="px-4 py-3">Truck Owner (Malik)</th>
-                    <th className="px-4 py-3">Default Driver</th>
-                    <th className="px-4 py-3 text-right">Action</th>
+                    <th className="px-4 py-3 text-start">{f.directoriesForm.regNoLabel}</th>
+                    <th className="px-4 py-3 text-start">{f.directoriesForm.defaultArrangement}</th>
+                    <th className="px-4 py-3 text-start">{f.directoriesForm.vehicleType}</th>
+                    <th className="px-4 py-3 text-start">{f.directoriesForm.truckOwner}</th>
+                    <th className="px-4 py-3 text-start">{f.directoriesForm.defaultDriverName}</th>
+                    <th className="px-4 py-3 text-end">{f.directoriesForm.editBtn}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -264,24 +271,28 @@ export function TrucksManager({
                     const owner = t.owner_party_id ? partyById.get(t.owner_party_id) : null;
                     return (
                       <tr key={t.id} className="hover:bg-muted/30">
-                        <td className="px-4 py-3 font-mono font-bold">{t.registration_no}</td>
+                        <td className="px-4 py-3 font-mono font-bold">
+                          <span dir="ltr" className="inline-block">
+                            {t.registration_no}
+                          </span>
+                        </td>
                         <td className="px-4 py-3">
-                          <ArrangementBadge arrangement={t.ownership_type} />
+                          <ArrangementBadge arrangement={t.ownership_type} locale={locale} />
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">{t.vehicle_type ?? "—"}</td>
                         <td className="px-4 py-3">{owner?.name ?? "—"}</td>
                         <td className="px-4 py-3">
                           <div>{t.default_driver_name ?? "—"}</div>
                           {t.default_driver_phone && (
-                            <div className="text-xs text-muted-foreground">
+                            <div dir="ltr" className="inline-block text-xs text-muted-foreground">
                               {t.default_driver_phone}
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-3 text-end">
                           <Button size="sm" variant="outline" onClick={() => startEdit(t)}>
                             <Pencil className="h-3.5 w-3.5" />
-                            Edit
+                            {f.directoriesForm.editBtn}
                           </Button>
                         </td>
                       </tr>
