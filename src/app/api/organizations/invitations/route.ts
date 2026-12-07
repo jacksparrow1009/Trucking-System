@@ -19,12 +19,13 @@ export async function POST(request: Request) {
     );
   }
 
-  const { email, full_name, role } = parsed.data;
+  const { email, phone, full_name, role } = parsed.data;
   const { data, error } = await auth.supabase
     .from("organization_invitations")
     .insert({
       organization_id: auth.ctx.organization.id,
-      email: email.toLowerCase(),
+      phone,
+      email: email ? email.toLowerCase() : null,
       full_name,
       role,
       invited_by: auth.ctx.userId,

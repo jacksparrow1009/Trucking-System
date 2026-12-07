@@ -17,12 +17,6 @@ export default async function AuthenticatedAppLayout({
       labels={ctx.labels}
       locale={ctx.locale}
       t={ctx.t}
-      organizations={ctx.memberships.map((m) => ({
-        id: m.organization_id,
-        name: m.organization.name,
-        role: m.role,
-      }))}
-      activeOrganizationId={ctx.organization.id}
     >
       {children}
     </AppShell>

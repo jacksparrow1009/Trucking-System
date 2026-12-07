@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Languages } from "lucide-react";
+import { Tooltip } from "@/components/ui/tooltip";
 import type { Locale } from "@/lib/i18n/translations";
 import { cn } from "@/lib/utils";
 
@@ -60,40 +61,44 @@ export function LanguageToggle({
           )}
         />
       )}
-      <button
-        type="button"
-        disabled={switching}
-        onClick={() => switchTo("en")}
-        className={cn(
-          "rounded-md px-2 py-1 font-semibold transition-colors",
-          locale === "en"
-            ? isDark
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "bg-white text-slate-900 shadow-sm"
-            : isDark
-              ? "text-slate-400 hover:text-white"
-              : "text-slate-500 hover:text-slate-900"
-        )}
-      >
-        EN
-      </button>
-      <button
-        type="button"
-        disabled={switching}
-        onClick={() => switchTo("ur")}
-        className={cn(
-          "rounded-md px-2 py-1 font-semibold transition-colors",
-          locale === "ur"
-            ? isDark
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "bg-white text-slate-900 shadow-sm"
-            : isDark
-              ? "text-slate-400 hover:text-white"
-              : "text-slate-500 hover:text-slate-900"
-        )}
-      >
-        اردو
-      </button>
+      <Tooltip content="Switch to English" side="bottom">
+        <button
+          type="button"
+          disabled={switching}
+          onClick={() => switchTo("en")}
+          className={cn(
+            "rounded-md px-2 py-1 font-semibold transition-colors",
+            locale === "en"
+              ? isDark
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "bg-white text-slate-900 shadow-sm"
+              : isDark
+                ? "text-slate-400 hover:text-white"
+                : "text-slate-500 hover:text-slate-900"
+          )}
+        >
+          EN
+        </button>
+      </Tooltip>
+      <Tooltip content="اردو زبان میں تبدیل کریں" side="bottom">
+        <button
+          type="button"
+          disabled={switching}
+          onClick={() => switchTo("ur")}
+          className={cn(
+            "rounded-md px-2 py-1 font-semibold transition-colors",
+            locale === "ur"
+              ? isDark
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "bg-white text-slate-900 shadow-sm"
+              : isDark
+                ? "text-slate-400 hover:text-white"
+                : "text-slate-500 hover:text-slate-900"
+          )}
+        >
+          اردو
+        </button>
+      </Tooltip>
     </div>
   );
 }

@@ -26,7 +26,7 @@ export const positivePkrAmountSchema = pkrAmountSchema.refine((v) => v > 0, {
 
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(2, "Organization name is required").max(120),
-  adda_location: z.string().trim().max(160).optional().default("Maripur Truck Adda, Karachi"),
+  adda_location: z.string().trim().max(160).optional().default(""),
   phone: z.string().trim().max(40).optional().default(""),
   address: z.string().trim().max(240).optional().default(""),
   bilty_prefix: z
@@ -199,8 +199,20 @@ export const closeCashbookSchema = z.object({
 });
 
 export const inviteStaffSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address"),
   full_name: z.string().trim().min(2, "Staff name is required").max(100),
+  phone: z
+    .string()
+    .trim()
+    .min(7, "Enter a valid phone number")
+    .max(40, "Phone number is too long"),
+  email: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .refine((val) => val === "" || z.string().email().safeParse(val).success, {
+      message: "Enter a valid email address or leave it blank",
+    }),
   role: z.enum(["owner", "clerk"]),
 });
 

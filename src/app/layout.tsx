@@ -12,9 +12,9 @@ const notoSansArabic = Noto_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "Maripur Adda TMS — Goods Transport & Khata Manager",
+  title: "Trucking Desk — Goods Transport & Khata Manager",
   description:
-    "Transport management system for goods transporters at Maripur Truck Adda, Karachi: Bilty, Dispatch, Delivery, Party Khata, and Cashbook.",
+    "Transport management system for goods transporters: Bilty, Dispatch, Delivery, Party Khata, and Cashbook.",
 };
 
 export default async function RootLayout({

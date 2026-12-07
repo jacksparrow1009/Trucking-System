@@ -21,6 +21,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip } from "@/components/ui/tooltip";
 import { LanguageToggle } from "@/components/language-toggle";
 import type { Dictionary, Locale } from "@/lib/i18n/translations";
 import type { OrganizationLabels } from "@/lib/labels";
@@ -35,8 +36,6 @@ interface AppShellProps {
   labels: OrganizationLabels;
   locale: Locale;
   t: Dictionary;
-  organizations: Array<{ id: string; name: string; role: StaffRole }>;
-  activeOrganizationId: string;
   children: React.ReactNode;
 }
 
@@ -48,8 +47,6 @@ export function AppShell({
   labels,
   locale,
   t,
-  organizations,
-  activeOrganizationId,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -107,22 +104,76 @@ export function AppShell({
   const isNavigating = pendingHref !== null && pendingHref !== pathname;
 
   const opsNav = [
-    { href: "/", label: t.nav.munshiDesk, icon: Home },
-    { href: "/bilties", label: isUrdu ? t.nav.bilties : labels.bilties, icon: ClipboardList },
-    { href: "/trips", label: t.nav.dispatchDelivery, icon: Truck },
+    {
+      href: "/",
+      label: t.nav.munshiDesk,
+      tip: isUrdu ? "آج کا خلاصہ، تلاش، اور فوری کارروائیاں" : "Daily overview, quick search, and live balances",
+      icon: Home,
+    },
+    {
+      href: "/bilties",
+      label: isUrdu ? t.nav.bilties : labels.bilties,
+      tip: isUrdu ? "تمام بک شدہ، راستے میں، اور ڈلیور بلٹیاں دیکھیں" : "Browse, filter, open, and print all bilties",
+      icon: ClipboardList,
+    },
+    {
+      href: "/trips",
+      label: t.nav.dispatchDelivery,
+      tip: isUrdu ? "گاڑی روانگی، چالان، اخراجات، اور ڈلیوری تصدیق" : "Dispatch trucks, print challans, log expenses & confirm deliveries",
+      icon: Truck,
+    },
   ];
 
   const accountsNav = [
-    { href: "/khata", label: isUrdu ? t.nav.partyKhata : labels.partyKhata, icon: BookOpen },
-    { href: "/payments", label: t.nav.payments, icon: Banknote },
-    { href: "/cashbook", label: isUrdu ? t.nav.cashbook : labels.cashbook, icon: Wallet },
+    {
+      href: "/khata",
+      label: isUrdu ? t.nav.partyKhata : labels.partyKhata,
+      tip: isUrdu ? "پارٹی بقایا، مالکِ گاڑی حساب، اور ڈرائیور ایڈوانس" : "Customer receivables, truck owner dues & driver advances",
+      icon: BookOpen,
+    },
+    {
+      href: "/payments",
+      label: t.nav.payments,
+      tip: isUrdu ? "وصولیاں، ادائیگیاں، بلٹی ایلوکیشن، اور رسید پرنٹ" : "Record receipts/payouts, allocate to bilties & print rasids",
+      icon: Banknote,
+    },
+    {
+      href: "/cashbook",
+      label: isUrdu ? t.nav.cashbook : labels.cashbook,
+      tip: isUrdu ? "روزانہ کیش دراز اور رات کی کلوزنگ" : "Daily cash drawer inflows, outflows & nightly closing",
+      icon: Wallet,
+    },
   ];
 
   const directoryNav = [
-    { href: "/trucks", label: t.nav.trucks, icon: CarFront },
-    { href: "/parties", label: t.nav.parties, icon: Users },
-    ...(role === "owner" ? [{ href: "/audit", label: t.nav.auditLog, icon: ShieldCheck }] : []),
-    { href: "/settings", label: t.nav.orgAndStaff, icon: Settings },
+    {
+      href: "/trucks",
+      label: t.nav.trucks,
+      tip: isUrdu ? "اپنی، کرایہ کی، اور کمیشن گاڑیوں کا ریکارڈ" : "Manage owned, hired & commission trucks and default drivers",
+      icon: CarFront,
+    },
+    {
+      href: "/parties",
+      label: t.nav.parties,
+      tip: isUrdu ? "بھیجنے والے، وصول کنندہ، اور مالکِ گاڑی کی فہرست" : "Manage shippers, receivers, truck owners & drivers",
+      icon: Users,
+    },
+    ...(role === "owner"
+      ? [
+          {
+            href: "/audit",
+            label: t.nav.auditLog,
+            tip: isUrdu ? "ہر بلٹی، ادائیگی اور ریورسل کی مکمل ہسٹری" : "Owner-only timeline of all bookings, payments & reversals",
+            icon: ShieldCheck,
+          },
+        ]
+      : []),
+    {
+      href: "/settings",
+      label: t.nav.orgAndStaff,
+      tip: isUrdu ? "تنظیم کی تفصیل، عملہ، اور پرنٹ لیبلز" : "Organization profile, staff invites, print labels & CSV export",
+      icon: Settings,
+    },
   ];
 
   const navGroups = [
@@ -171,15 +222,6 @@ export function AppShell({
     router.refresh();
   }
 
-  async function handleSwitchOrganization(organizationId: string) {
-    await fetch("/api/organizations/switch", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ organization_id: organizationId }),
-    });
-    router.refresh();
-  }
-
   const roleLabel = role === "owner" ? t.common.owner : t.common.clerk;
 
   return (
@@ -198,43 +240,50 @@ export function AppShell({
       <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200/90 bg-white text-slate-900 md:flex">
         <div className="border-b border-slate-100 p-4">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-                <Truck className="h-5 w-5" />
+            <Tooltip
+              content={addaLocation ? `${organizationName} — ${addaLocation}` : organizationName}
+              side="right"
+              className="min-w-0 flex-1"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+                  <Truck className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-slate-900">
+                    {organizationName}
+                  </span>
+                  {addaLocation && (
+                    <p className="truncate text-[11px] text-slate-500">{addaLocation}</p>
+                  )}
+                </div>
               </div>
-              <div className="min-w-0">
-                <span className="block truncate text-sm font-bold text-slate-900">
-                  {organizationName}
-                </span>
-                <p className="truncate text-[11px] text-slate-500">{addaLocation}</p>
-              </div>
-            </div>
-            <Badge
-              variant="outline"
-              className={cn(
-                "shrink-0 px-2 py-0.5 text-[11px]",
+            </Tooltip>
+            <Tooltip
+              content={
                 role === "owner"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-slate-100 text-slate-600"
-              )}
+                  ? isUrdu
+                    ? "مالک: مکمل اختیارات (عملہ، ریورسل، ایکسپورٹ)"
+                    : "Owner: Full access including staff, reversals & ledger export"
+                  : isUrdu
+                    ? "منشی / کلرک: بلٹی، روانگی، ڈلیوری، اور عام ادائیگیاں"
+                    : "Clerk: Book bilties, dispatch trucks, confirm delivery & record payments"
+              }
+              side="right"
             >
-              {roleLabel}
-            </Badge>
+              <Badge
+                variant="outline"
+                className={cn(
+                  "shrink-0 px-2 py-0.5 text-[11px]",
+                  role === "owner"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-slate-200 bg-slate-100 text-slate-600"
+                )}
+              >
+                {roleLabel}
+              </Badge>
+            </Tooltip>
           </div>
-          {organizations.length > 1 && (
-            <select
-              aria-label="Switch transport organization"
-              value={activeOrganizationId}
-              onChange={(e) => handleSwitchOrganization(e.target.value)}
-              className="mt-3 h-8 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 focus:border-emerald-600 focus:bg-white focus:outline-none"
-            >
-              {organizations.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name} ({o.role})
-                </option>
-              ))}
-            </select>
-          )}
           <div className="mt-3">
             <LanguageToggle locale={locale} variant="light" />
           </div>
@@ -242,20 +291,26 @@ export function AppShell({
 
         {/* Easiest action to reach: New Bilty */}
         <div className="p-3">
-          <Button
-            asChild
-            size="lg"
-            className="w-full justify-center rounded-xl bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+          <Tooltip
+            content={isUrdu ? "نیا مال بک کریں اور بلٹی جاری کریں" : `Create a new ${labels.bilty.toLowerCase()} booking`}
+            side="right"
+            className="w-full"
           >
-            <Link href="/bilties/new" prefetch={true}>
-              {pendingHref === "/bilties/new" ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <PlusCircle className="h-4 w-4" />
-              )}
-              {isUrdu ? t.nav.newBilty : `New ${labels.bilty}`}
-            </Link>
-          </Button>
+            <Button
+              asChild
+              size="lg"
+              className="w-full justify-center rounded-xl bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+            >
+              <Link href="/bilties/new" prefetch={true}>
+                {pendingHref === "/bilties/new" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <PlusCircle className="h-4 w-4" />
+                )}
+                {isUrdu ? t.nav.newBilty : `New ${labels.bilty}`}
+              </Link>
+            </Button>
+          </Tooltip>
         </div>
 
         <nav className="flex-1 space-y-3.5 overflow-y-auto px-3 py-1">
@@ -276,29 +331,30 @@ export function AppShell({
                     : pendingHref?.startsWith(item.href));
                 const Icon = item.icon;
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    prefetch={true}
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                      active
-                        ? "bg-emerald-50 font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200/80"
-                        : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
-                    )}
-                  >
-                    {loadingThis ? (
-                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-700" />
-                    ) : (
-                      <Icon
-                        className={cn(
-                          "h-4 w-4 shrink-0",
-                          active ? "text-emerald-700" : "text-slate-400"
-                        )}
-                      />
-                    )}
-                    <span className="truncate">{item.label}</span>
-                  </Link>
+                  <Tooltip key={item.href} content={item.tip} side="right" className="w-full">
+                    <Link
+                      href={item.href}
+                      prefetch={true}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                        active
+                          ? "bg-emerald-50 font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200/80"
+                          : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+                      )}
+                    >
+                      {loadingThis ? (
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-700" />
+                      ) : (
+                        <Icon
+                          className={cn(
+                            "h-4 w-4 shrink-0",
+                            active ? "text-emerald-700" : "text-slate-400"
+                          )}
+                        />
+                      )}
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  </Tooltip>
                 );
               })}
             </div>
@@ -306,24 +362,32 @@ export function AppShell({
         </nav>
 
         <div className="border-t border-slate-100 bg-slate-50/60 p-3">
-          <div className="mb-1.5 flex items-center gap-2.5 px-1.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200">
-              {initials}
+          <Tooltip content={`${userName} (${roleLabel})`} side="right" className="mb-1.5 w-full">
+            <div className="flex w-full items-center gap-2.5 px-1.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200">
+                {initials}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-slate-900">{userName}</p>
+                <p className="truncate text-[11px] text-slate-500">{t.common.karachiTime}</p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-slate-900">{userName}</p>
-              <p className="truncate text-[11px] text-slate-500">{t.common.karachiTime}</p>
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleSignOut}
-            className="w-full justify-start text-slate-500 hover:bg-slate-200/60 hover:text-rose-700"
+          </Tooltip>
+          <Tooltip
+            content={isUrdu ? "اپنے اکاؤنٹ سے سائن آؤٹ کریں" : "Sign out of Trucking Desk"}
+            side="right"
+            className="w-full"
           >
-            <LogOut className="h-4 w-4" />
-            {t.common.signOut}
-          </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSignOut}
+              className="w-full justify-start text-slate-500 hover:bg-slate-200/60 hover:text-rose-700"
+            >
+              <LogOut className="h-4 w-4" />
+              {t.common.signOut}
+            </Button>
+          </Tooltip>
         </div>
       </aside>
 
@@ -352,15 +416,17 @@ export function AppShell({
               {isUrdu ? t.nav.newBilty : labels.bilty}
             </Link>
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleSignOut}
-            aria-label={t.common.signOut}
-            className="text-slate-500 hover:bg-slate-100 hover:text-rose-700"
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
+          <Tooltip content={t.common.signOut} side="bottom">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleSignOut}
+              aria-label={t.common.signOut}
+              className="text-slate-500 hover:bg-slate-100 hover:text-rose-700"
+            >
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </Tooltip>
         </div>
       </header>
 

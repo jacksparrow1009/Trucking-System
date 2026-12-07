@@ -5,6 +5,7 @@ import { requireOrganizationContext } from "@/lib/org-context";
 import { formatDateKarachi, formatPkr } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tooltip } from "@/components/ui/tooltip";
 import { ArrangementBadge, TripStatusBadge } from "@/components/status-badges";
 import type { Booking, Party, Trip, TripBooking } from "@/lib/types";
 
@@ -81,13 +82,15 @@ export default async function TripsListPage() {
                     return (
                       <tr key={trip.id} className="transition-colors hover:bg-slate-50/80">
                         <td className="px-4 py-3.5 align-top">
-                          <Link
-                            href={`/trips/${trip.id}`}
-                            dir="ltr"
-                            className="inline-block font-mono font-bold text-emerald-700 hover:underline"
-                          >
-                            {trip.trip_number}
-                          </Link>
+                          <Tooltip content={locale === "ur" ? "ٹرپ کی تفصیل اور ڈلیوری کھولیں" : "Open trip manifest, expenses & deliveries"}>
+                            <Link
+                              href={`/trips/${trip.id}`}
+                              dir="ltr"
+                              className="inline-block font-mono font-bold text-emerald-700 hover:underline"
+                            >
+                              {trip.trip_number}
+                            </Link>
+                          </Tooltip>
                           <div className="tabular-nums mt-0.5 text-xs text-slate-500">
                             {formatDateKarachi(trip.trip_date)}
                           </div>

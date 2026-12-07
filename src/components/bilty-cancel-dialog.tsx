@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -56,12 +57,14 @@ export function CancelBiltyDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" className="text-destructive hover:text-destructive">
-          <Ban className="h-4 w-4" />
-          {f.paymentForm.cancelBiltyBtn}
-        </Button>
-      </DialogTrigger>
+      <Tooltip content={`Cancel ${biltyNumber} (owner only, keeps audit history)`}>
+        <DialogTrigger asChild>
+          <Button variant="ghost" className="text-destructive hover:text-destructive">
+            <Ban className="h-4 w-4" />
+            {f.paymentForm.cancelBiltyBtn}
+          </Button>
+        </DialogTrigger>
+      </Tooltip>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tooltip } from "@/components/ui/tooltip";
 import { useI18n } from "@/components/i18n-provider";
 import type { Party, PartyType } from "@/lib/types";
 
@@ -259,16 +260,20 @@ export function PartiesManager({ initialParties }: { initialParties: Party[] }) 
                       </td>
                       <td className="px-4 py-3 text-end">
                         <div className="flex justify-end gap-1.5">
-                          <Button asChild size="sm" variant="outline">
-                            <Link href={`/khata/${p.id}`}>
-                              <BookOpen className="h-3.5 w-3.5" />
-                              {f.directoriesForm.khataBtn}
-                            </Link>
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => startEdit(p)}>
-                            <Pencil className="h-3.5 w-3.5" />
-                            {f.directoriesForm.editBtn}
-                          </Button>
+                          <Tooltip content={`Open khata statement for ${p.name}`}>
+                            <Button asChild size="sm" variant="outline">
+                              <Link href={`/khata/${p.id}`}>
+                                <BookOpen className="h-3.5 w-3.5" />
+                                {f.directoriesForm.khataBtn}
+                              </Link>
+                            </Button>
+                          </Tooltip>
+                          <Tooltip content={`Edit ${p.name}`}>
+                            <Button size="sm" variant="ghost" onClick={() => startEdit(p)}>
+                              <Pencil className="h-3.5 w-3.5" />
+                              {f.directoriesForm.editBtn}
+                            </Button>
+                          </Tooltip>
                         </div>
                       </td>
                     </tr>

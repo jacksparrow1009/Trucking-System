@@ -204,8 +204,8 @@ export interface Dictionary {
 export const TRANSLATIONS: Record<Locale, Dictionary> = {
   en: {
     common: {
-      appName: "Maripur Adda TMS",
-      appTagline: "Bilty, Gaari Dispatch, Party Khata & Cashbook — Karachi",
+      appName: "Trucking Desk",
+      appTagline: "Bilty, Gaari Dispatch, Party Khata & Cashbook",
       signIn: "Sign In",
       signOut: "Sign Out",
       createAccount: "Create Account",
@@ -274,7 +274,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       createLoginDesc: "Set up your transport organization or join with an owner's invite code.",
       fullName: "Full Name",
       alreadyHaveLogin: "Already have a login?",
-      welcomeTitle: "Welcome to Maripur Adda TMS",
+      welcomeTitle: "Welcome to Trucking Desk",
       welcomeDesc:
         "Create your private transport organization workspace or join an existing organization as staff.",
       createOrgTab: "Create Organization",
@@ -405,8 +405,8 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
   },
   ur: {
     common: {
-      appName: "ماڑی پور اڈہ ٹی ایم ایس",
-      appTagline: "بلٹی، گاڑی روانگی، پارٹی کھاتہ اور کیش بک — کراچی",
+      appName: "ٹرکنگ ڈیسک",
+      appTagline: "بلٹی، گاڑی روانگی، پارٹی کھاتہ اور کیش بک",
       signIn: "سائن ان کریں",
       signOut: "سائن آؤٹ",
       createAccount: "اکاؤنٹ بنائیں",
@@ -475,7 +475,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       createLoginDesc: "اپنی ٹرانسپورٹ تنظیم بنائیں یا مالک کے دعوت نامہ کوڈ سے شامل ہوں۔",
       fullName: "پورا نام",
       alreadyHaveLogin: "پہلے سے اکاؤنٹ ہے؟",
-      welcomeTitle: "ماڑی پور اڈہ ٹی ایم ایس میں خوش آمدید",
+      welcomeTitle: "ٹرکنگ ڈیسک میں خوش آمدید",
       welcomeDesc: "اپنی نجی ٹرانسپورٹ تنظیم بنائیں یا موجودہ تنظیم میں عملے کے طور پر شامل ہوں۔",
       createOrgTab: "نئی تنظیم بنائیں",
       joinInviteTab: "دعوت نامہ کوڈ سے شامل ہوں",

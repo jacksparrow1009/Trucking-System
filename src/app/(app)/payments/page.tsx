@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   AllocateReceiptDialog,
   ReversePaymentDialog,
@@ -210,11 +211,13 @@ export default async function PaymentsRegisterPage() {
                         </td>
                         <td className="px-4 py-3 text-right align-top">
                           <div className="flex flex-wrap justify-end gap-1.5">
-                            <Button asChild size="icon" variant="ghost" title="Print Rasid">
-                              <Link href={`/payments/${p.id}/print`}>
-                                <Printer className="h-4 w-4" />
-                              </Link>
-                            </Button>
+                            <Tooltip content={ctx.locale === "ur" ? "رسید پرنٹ / پی ڈی ایف" : "Print Rasid / Save PDF"}>
+                              <Button asChild size="icon" variant="ghost" aria-label="Print Rasid">
+                                <Link href={`/payments/${p.id}/print`}>
+                                  <Printer className="h-4 w-4" />
+                                </Link>
+                              </Button>
+                            </Tooltip>
                             {canAllocate && p.party_id && (
                               <AllocateReceiptDialog
                                 paymentId={p.id}

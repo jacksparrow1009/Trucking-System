@@ -44,6 +44,7 @@ export interface OrganizationMembership {
   user_id: string;
   full_name: string;
   email: string;
+  phone?: string | null;
   role: StaffRole;
   status: "active" | "disabled";
   created_at: string;

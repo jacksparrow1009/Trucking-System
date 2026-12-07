@@ -21,6 +21,7 @@ import {
 } from "@/lib/ledger/engine";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tooltip } from "@/components/ui/tooltip";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "@/components/status-badges";
 import type {
   Booking,
@@ -149,24 +150,39 @@ export default async function MunshiDeskPage() {
           <p className="mt-0.5 text-sm text-slate-600">{ctx.organization.name}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild size="lg">
-            <Link href="/bilties/new">
-              <PlusCircle className="h-4 w-4" />
-              {isUrdu ? t.nav.newBilty : `New ${ctx.labels.bilty}`}
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <Link href="/payments/new">
-              <Banknote className="h-4 w-4 text-emerald-700" />
-              {t.dashboard.recordPayment}
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <Link href="/trips/new">
-              <Truck className="h-4 w-4 text-slate-700" />
-              {t.dashboard.dispatchTruck}
-            </Link>
-          </Button>
+          <Tooltip
+            content={isUrdu ? "نیا مال بک کریں اور بلٹی بنائیں" : `Book goods and issue a new ${ctx.labels.bilty}`}
+            side="bottom"
+          >
+            <Button asChild size="lg">
+              <Link href="/bilties/new">
+                <PlusCircle className="h-4 w-4" />
+                {isUrdu ? t.nav.newBilty : `New ${ctx.labels.bilty}`}
+              </Link>
+            </Button>
+          </Tooltip>
+          <Tooltip
+            content={isUrdu ? "کیش یا بینک وصولی / ادائیگی درج کریں" : "Record customer receipt, truck hire payment, or expense"}
+            side="bottom"
+          >
+            <Button asChild variant="outline" size="lg">
+              <Link href="/payments/new">
+                <Banknote className="h-4 w-4 text-emerald-700" />
+                {t.dashboard.recordPayment}
+              </Link>
+            </Button>
+          </Tooltip>
+          <Tooltip
+            content={isUrdu ? "بک شدہ بلٹیاں گاڑی پر لوڈ کر کے روانہ کریں" : "Assign waiting bilties to a truck and dispatch"}
+            side="bottom"
+          >
+            <Button asChild variant="outline" size="lg">
+              <Link href="/trips/new">
+                <Truck className="h-4 w-4 text-slate-700" />
+                {t.dashboard.dispatchTruck}
+              </Link>
+            </Button>
+          </Tooltip>
         </div>
       </div>
 
@@ -349,13 +365,15 @@ export default async function MunshiDeskPage() {
                       return (
                         <tr key={b.id} className="transition-colors hover:bg-slate-50/80">
                           <td className="px-4 py-3.5 align-top">
-                            <Link
-                              href={`/bilties/${b.id}`}
-                              dir="ltr"
-                              className="inline-block font-mono text-sm font-bold text-emerald-700 hover:underline"
-                            >
-                              {b.bilty_number}
-                            </Link>
+                            <Tooltip content={isUrdu ? "بلٹی کی تفصیل کھولیں" : "Open bilty details"}>
+                              <Link
+                                href={`/bilties/${b.id}`}
+                                dir="ltr"
+                                className="inline-block font-mono text-sm font-bold text-emerald-700 hover:underline"
+                              >
+                                {b.bilty_number}
+                              </Link>
+                            </Tooltip>
                             <div className="tabular-nums mt-0.5 text-xs text-slate-500">
                               {formatDateKarachi(b.booking_date)}
                             </div>
@@ -375,13 +393,15 @@ export default async function MunshiDeskPage() {
                           </td>
                           <td className="px-4 py-3.5 align-top">
                             {trip ? (
-                              <Link
-                                href={`/trips/${trip.id}`}
-                                dir="ltr"
-                                className="truck-plate transition-colors hover:border-emerald-400 hover:text-emerald-800"
-                              >
-                                {trip.truck_number}
-                              </Link>
+                              <Tooltip content={isUrdu ? "گاڑی کا ٹرپ کھولیں" : `Open trip ${trip.trip_number}`}>
+                                <Link
+                                  href={`/trips/${trip.id}`}
+                                  dir="ltr"
+                                  className="truck-plate transition-colors hover:border-emerald-400 hover:text-emerald-800"
+                                >
+                                  {trip.truck_number}
+                                </Link>
+                              </Tooltip>
                             ) : (
                               <span className="text-xs text-slate-400">
                                 {t.dashboard.unassigned}

@@ -9,13 +9,16 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tooltip } from "@/components/ui/tooltip";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useI18n } from "@/components/i18n-provider";
 import type { OrganizationLabels } from "@/lib/labels";
 import type { Organization, OrganizationMembership, StaffRole } from "@/lib/types";
 
 interface InvitationRow {
   id: string;
-  email: string;
+  phone?: string | null;
+  email?: string | null;
   full_name: string;
   role: StaffRole;
   token: string;
@@ -37,7 +40,7 @@ export function SettingsForms({
   invitations: InvitationRow[];
 }) {
   const router = useRouter();
-  const { t, f } = useI18n();
+  const { isUrdu, t, f } = useI18n();
 
   const [name, setName] = useState(organization.name);
   const [addaLocation, setAddaLocation] = useState(organization.adda_location);
@@ -48,12 +51,21 @@ export function SettingsForms({
   const [savingLabels, setSavingLabels] = useState(false);
   const [labelMsg, setLabelMsg] = useState<string | null>(null);
 
+  const [invPhone, setInvPhone] = useState("");
   const [invEmail, setInvEmail] = useState("");
   const [invName, setInvName] = useState("");
   const [invRole, setInvRole] = useState<StaffRole>("clerk");
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
+
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    variant?: "destructive" | "default";
+    run: () => Promise<string | void>;
+  } | null>(null);
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
@@ -95,6 +107,7 @@ export function SettingsForms({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          phone: invPhone,
           email: invEmail,
           full_name: invName,
           role: invRole,
@@ -105,6 +118,7 @@ export function SettingsForms({
         setInviteError(json.error ?? "Failed to create invitation");
         return;
       }
+      setInvPhone("");
       setInvEmail("");
       setInvName("");
       router.refresh();
@@ -115,26 +129,29 @@ export function SettingsForms({
     }
   }
 
-  async function handleRevokeInvite(id: string) {
-    await fetch(`/api/organizations/invitations?id=${encodeURIComponent(id)}`, {
+  async function executeRevokeInvite(id: string): Promise<string | void> {
+    const res = await fetch(`/api/organizations/invitations?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      return json.error ?? "Could not delete invitation";
+    }
     router.refresh();
   }
 
-  async function handleStaffChange(
+  async function executeStaffChange(
     membershipId: string,
     patch: { role?: StaffRole; status?: "active" | "disabled" }
-  ) {
+  ): Promise<string | void> {
     const res = await fetch("/api/organizations/staff", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ membership_id: membershipId, ...patch }),
     });
     if (!res.ok) {
-      const json = await res.json();
-      alert(json.error ?? "Could not update staff member");
-      return;
+      const json = await res.json().catch(() => ({}));
+      return json.error ?? "Could not update staff member";
     }
     router.refresh();
   }
@@ -149,12 +166,14 @@ export function SettingsForms({
             <CardDescription>{f.settingsForm.exportDesc}</CardDescription>
           </div>
           {isOwner ? (
-            <Button asChild>
-              <a href="/api/export/ledger">
-                <Download className="h-4 w-4" />
-                {f.settingsForm.exportBtn}
-              </a>
-            </Button>
+            <Tooltip content={isUrdu ? "تمام بلٹیاں، ٹرپس اور ادائیگیاں CSV میں ڈاؤن لوڈ کریں" : "Download complete ledger CSV (bilties, trips, payments & reversals)"}>
+              <Button asChild>
+                <a href="/api/export/ledger">
+                  <Download className="h-4 w-4" />
+                  {f.settingsForm.exportBtn}
+                </a>
+              </Button>
+            </Tooltip>
           ) : (
             <Badge variant="secondary">{f.settingsForm.ownerOnly}</Badge>
           )}
@@ -176,9 +195,18 @@ export function SettingsForms({
               >
                 <div>
                   <p className="font-semibold">{m.full_name}</p>
-                  <p dir="ltr" className="inline-block text-xs text-muted-foreground">
-                    {m.email}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                    {m.phone && (
+                      <span dir="ltr" className="inline-block font-mono">
+                        {m.phone}
+                      </span>
+                    )}
+                    {m.email && (
+                      <span dir="ltr" className="inline-block">
+                        {m.email}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={m.role === "owner" ? "default" : "secondary"}>
@@ -192,22 +220,61 @@ export function SettingsForms({
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() =>
-                          handleStaffChange(m.id, {
-                            role: m.role === "owner" ? "clerk" : "owner",
-                          })
-                        }
+                        onClick={() => {
+                          const nextRole: StaffRole = m.role === "owner" ? "clerk" : "owner";
+                          setConfirmAction({
+                            title: isUrdu
+                              ? `${m.full_name} کا عہدہ تبدیل کریں؟`
+                              : `Change ${m.full_name}'s role?`,
+                            description:
+                              nextRole === "clerk"
+                                ? isUrdu
+                                  ? `${m.full_name} کو منشی / کلرک بنایا جا رہا ہے۔ وہ عملہ سنبھالنے یا ریورسل کرنے کے مجاز نہیں رہیں گے۔`
+                                  : `${m.full_name} will be changed to Clerk (Munshi) and will no longer have Owner permissions.`
+                                : isUrdu
+                                  ? `${m.full_name} کو مالک کے مکمل اختیارات (عملہ، ریورسل، اور لیجر ایکسپورٹ) مل جائیں گے۔`
+                                  : `${m.full_name} will receive full Owner permissions including staff management, reversals, and ledger export.`,
+                            confirmLabel:
+                              nextRole === "clerk"
+                                ? f.settingsForm.makeClerk
+                                : f.settingsForm.makeOwner,
+                            variant: nextRole === "clerk" ? "destructive" : "default",
+                            run: () => executeStaffChange(m.id, { role: nextRole }),
+                          });
+                        }}
                       >
                         {m.role === "owner" ? f.settingsForm.makeClerk : f.settingsForm.makeOwner}
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() =>
-                          handleStaffChange(m.id, {
-                            status: m.status === "active" ? "disabled" : "active",
-                          })
-                        }
+                        onClick={() => {
+                          const nextStatus = m.status === "active" ? "disabled" : "active";
+                          setConfirmAction({
+                            title:
+                              nextStatus === "disabled"
+                                ? isUrdu
+                                  ? `${m.full_name} کا اکاؤنٹ بند کریں؟`
+                                  : `Disable ${m.full_name}'s access?`
+                                : isUrdu
+                                  ? `${m.full_name} کا اکاؤنٹ دوبارہ فعال کریں؟`
+                                  : `Re-enable ${m.full_name}'s access?`,
+                            description:
+                              nextStatus === "disabled"
+                                ? isUrdu
+                                  ? `${m.full_name} اس تنظیم میں لاگ ان نہیں کر سکیں گے جب تک آپ دوبارہ فعال نہ کریں۔`
+                                  : `${m.full_name} will immediately lose access to this organization until re-enabled.`
+                                : isUrdu
+                                  ? `${m.full_name} دوبارہ اس تنظیم میں لاگ ان کر سکیں گے۔`
+                                  : `${m.full_name} will regain access to this organization.`,
+                            confirmLabel:
+                              nextStatus === "disabled"
+                                ? f.settingsForm.disable
+                                : f.settingsForm.enable,
+                            variant: nextStatus === "disabled" ? "destructive" : "default",
+                            run: () => executeStaffChange(m.id, { status: nextStatus }),
+                          });
+                        }}
                       >
                         {m.status === "active" ? f.settingsForm.disable : f.settingsForm.enable}
                       </Button>
@@ -226,7 +293,7 @@ export function SettingsForms({
                   {inviteError}
                 </div>
               )}
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="space-y-1">
                   <Label htmlFor="invName">{f.settingsForm.fullName}</Label>
                   <Input
@@ -238,13 +305,24 @@ export function SettingsForms({
                   />
                 </div>
                 <div className="space-y-1">
+                  <Label htmlFor="invPhone">{f.settingsForm.phone}</Label>
+                  <Input
+                    id="invPhone"
+                    type="tel"
+                    dir="ltr"
+                    required
+                    placeholder="0300-1234567"
+                    value={invPhone}
+                    onChange={(e) => setInvPhone(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
                   <Label htmlFor="invEmail">{f.settingsForm.email}</Label>
                   <Input
                     id="invEmail"
                     type="email"
                     dir="ltr"
-                    required
-                    placeholder="munshi@company.pk"
+                    placeholder={isUrdu ? "اختیاری" : "Optional"}
                     value={invEmail}
                     onChange={(e) => setInvEmail(e.target.value)}
                   />
@@ -284,35 +362,63 @@ export function SettingsForms({
                     className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs"
                   >
                     <div>
-                      <span className="font-semibold">{inv.full_name || inv.email}</span> (
-                      <span dir="ltr">{inv.email}</span>) ·{" "}
-                      {inv.role === "owner" ? t.common.owner : t.common.clerk}
+                      <span className="font-semibold">
+                        {inv.full_name || inv.phone || inv.email}
+                      </span>
+                      {inv.phone && (
+                        <>
+                          {" "}
+                          (<span dir="ltr" className="font-mono">{inv.phone}</span>)
+                        </>
+                      )}
+                      {inv.email && (
+                        <>
+                          {" "}
+                          · <span dir="ltr">{inv.email}</span>
+                        </>
+                      )}{" "}
+                      · {inv.role === "owner" ? t.common.owner : t.common.clerk}
                       <div dir="ltr" className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                         Code: {inv.token}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(inv.token);
-                          setCopiedToken(inv.id);
-                          setTimeout(() => setCopiedToken(null), 2000);
-                        }}
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                        {copiedToken === inv.id ? f.settingsForm.copied : f.settingsForm.copyCode}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => handleRevokeInvite(inv.id)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                      </Button>
+                      <Tooltip content={isUrdu ? "دعوت نامہ کوڈ کاپی کر کے عملے کو بھیجیں" : "Copy invite code to share with staff"}>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(inv.token);
+                            setCopiedToken(inv.id);
+                            setTimeout(() => setCopiedToken(null), 2000);
+                          }}
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          {copiedToken === inv.id ? f.settingsForm.copied : f.settingsForm.copyCode}
+                        </Button>
+                      </Tooltip>
+                      <Tooltip content={isUrdu ? "دعوت نامہ حذف کریں" : "Delete invitation"}>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          aria-label={isUrdu ? "دعوت نامہ حذف کریں" : "Delete invitation"}
+                          onClick={() =>
+                            setConfirmAction({
+                              title: isUrdu ? "دعوت نامہ حذف کریں؟" : "Delete staff invitation?",
+                              description: isUrdu
+                                ? `کیا آپ واقعی ${inv.full_name || inv.phone || inv.email} کا دعوت نامہ کوڈ ختم کرنا چاہتے ہیں؟ یہ کوڈ پھر کام نہیں کرے گا۔`
+                                : `Are you sure you want to delete the invite code for ${inv.full_name || inv.phone || inv.email}? This code will stop working immediately.`,
+                              confirmLabel: isUrdu ? "ہاں، حذف کریں" : "Yes, Delete",
+                              variant: "destructive",
+                              run: () => executeRevokeInvite(inv.id),
+                            })
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                        </Button>
+                      </Tooltip>
                     </div>
                   </div>
                 ))}
@@ -425,6 +531,21 @@ export function SettingsForms({
           </form>
         </CardContent>
       </Card>
+      <ConfirmDialog
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAction(null);
+        }}
+        title={confirmAction?.title ?? ""}
+        description={confirmAction?.description ?? ""}
+        confirmLabel={confirmAction?.confirmLabel}
+        variant={confirmAction?.variant ?? "destructive"}
+        onConfirm={async () => {
+          if (confirmAction) {
+            return confirmAction.run();
+          }
+        }}
+      />
     </div>
   );
 }

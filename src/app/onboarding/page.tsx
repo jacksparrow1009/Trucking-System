@@ -17,7 +17,7 @@ export default function OnboardingPage() {
 
   const [orgName, setOrgName] = useState("");
   const [ownerName, setOwnerName] = useState("");
-  const [addaLocation, setAddaLocation] = useState("Maripur Truck Adda, Karachi");
+  const [addaLocation, setAddaLocation] = useState("");
   const [phone, setPhone] = useState("");
   const [biltyPrefix, setBiltyPrefix] = useState("BLT");
   const [openingCash, setOpeningCash] = useState("0");

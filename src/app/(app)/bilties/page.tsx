@@ -7,6 +7,7 @@ import { computeBiltyBalance, getCommissionOnlyBookingIds } from "@/lib/ledger/e
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tooltip } from "@/components/ui/tooltip";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "@/components/status-badges";
 import type { Booking, Party, PaymentAllocation, Trip, TripBooking } from "@/lib/types";
 
@@ -157,13 +158,15 @@ export default async function BiltiesRegisterPage({
                     return (
                       <tr key={b.id} className="transition-colors hover:bg-slate-50/80">
                         <td className="px-4 py-3.5 align-top">
-                          <Link
-                            href={`/bilties/${b.id}`}
-                            dir="ltr"
-                            className="inline-block font-mono font-bold text-emerald-700 hover:underline"
-                          >
-                            {b.bilty_number}
-                          </Link>
+                          <Tooltip content={locale === "ur" ? "بلٹی کی تفصیل کھولیں" : "Open bilty details"}>
+                            <Link
+                              href={`/bilties/${b.id}`}
+                              dir="ltr"
+                              className="inline-block font-mono font-bold text-emerald-700 hover:underline"
+                            >
+                              {b.bilty_number}
+                            </Link>
+                          </Tooltip>
                           <div className="tabular-nums mt-0.5 text-xs text-slate-500">
                             {formatDateKarachi(b.booking_date)}
                           </div>
@@ -194,13 +197,15 @@ export default async function BiltiesRegisterPage({
                         </td>
                         <td className="px-4 py-3.5 align-top">
                           {trip ? (
-                            <Link
-                              href={`/trips/${trip.id}`}
-                              dir="ltr"
-                              className="truck-plate transition-colors hover:border-emerald-400 hover:text-emerald-800"
-                            >
-                              {trip.truck_number}
-                            </Link>
+                            <Tooltip content={locale === "ur" ? "گاڑی کا ٹرپ کھولیں" : `Open trip ${trip.trip_number}`}>
+                              <Link
+                                href={`/trips/${trip.id}`}
+                                dir="ltr"
+                                className="truck-plate transition-colors hover:border-emerald-400 hover:text-emerald-800"
+                              >
+                                {trip.truck_number}
+                              </Link>
+                            </Tooltip>
                           ) : (
                             <span className="text-xs text-slate-400">
                               {t.dashboard.unassigned}
@@ -235,14 +240,18 @@ export default async function BiltiesRegisterPage({
                         </td>
                         <td className="px-4 py-3.5 text-right align-top">
                           <div className="flex justify-end gap-1">
-                            <Button asChild size="sm" variant="outline">
-                              <Link href={`/bilties/${b.id}`}>{t.common.open}</Link>
-                            </Button>
-                            <Button asChild size="icon" variant="ghost" title={t.common.printPdf}>
-                              <Link href={`/bilties/${b.id}/print`}>
-                                <Printer className="h-4 w-4" />
-                              </Link>
-                            </Button>
+                            <Tooltip content={locale === "ur" ? "بلٹی کی تفصیل اور ڈلیوری دیکھیں" : "Open bilty details & delivery"}>
+                              <Button asChild size="sm" variant="outline">
+                                <Link href={`/bilties/${b.id}`}>{t.common.open}</Link>
+                              </Button>
+                            </Tooltip>
+                            <Tooltip content={t.common.printPdf}>
+                              <Button asChild size="icon" variant="ghost" aria-label={t.common.printPdf}>
+                                <Link href={`/bilties/${b.id}/print`}>
+                                  <Printer className="h-4 w-4" />
+                                </Link>
+                              </Button>
+                            </Tooltip>
                           </div>
                         </td>
                       </tr>

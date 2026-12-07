@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw, Split } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -107,12 +108,14 @@ export function AllocateReceiptDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
-          <Split className="h-3.5 w-3.5" />
-          {f.paymentForm.allocateBtn} (<span className="tabular-nums">{formatPkr(unallocatedPaisa)}</span>)
-        </Button>
-      </DialogTrigger>
+      <Tooltip content="Apply unallocated on-account receipt balance to unpaid bilties">
+        <DialogTrigger asChild>
+          <Button size="sm" variant="outline">
+            <Split className="h-3.5 w-3.5" />
+            {f.paymentForm.allocateBtn} (<span className="tabular-nums">{formatPkr(unallocatedPaisa)}</span>)
+          </Button>
+        </DialogTrigger>
+      </Tooltip>
       <DialogContent className="max-w-xl">
         <DialogHeader>
           <DialogTitle>
@@ -247,12 +250,14 @@ export function ReversePaymentDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive">
-          <RotateCcw className="h-3.5 w-3.5" />
-          {f.paymentForm.reverseBtn}
-        </Button>
-      </DialogTrigger>
+      <Tooltip content="Owner-only: post a linked reversing entry (original record stays immutable)">
+        <DialogTrigger asChild>
+          <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive">
+            <RotateCcw className="h-3.5 w-3.5" />
+            {f.paymentForm.reverseBtn}
+          </Button>
+        </DialogTrigger>
+      </Tooltip>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createBiltySchema,
   dispatchTripSchema,
+  inviteStaffSchema,
   recordPaymentSchema,
   reversePaymentSchema,
 } from "@/lib/validation";
@@ -11,7 +12,7 @@ const U1 = "11111111-1111-4111-8111-111111111111";
 const U2 = "22222222-2222-4222-8222-222222222222";
 const U3 = "33333333-3333-4333-8333-333333333333";
 
-describe("Server-side Zod validation & customizable Maripur labels", () => {
+describe("Server-side Zod validation & customizable Trucking Desk labels", () => {
   it("parses valid bilty payloads into integer paisa and rejects invalid amounts", () => {
     const ok = createBiltySchema.safeParse({
       idempotency_key: U1,
@@ -110,7 +111,7 @@ describe("Server-side Zod validation & customizable Maripur labels", () => {
     expect(shortReason.success).toBe(false);
   });
 
-  it("merges custom local transport labels over Maripur defaults", () => {
+  it("merges custom local transport labels over Trucking Desk defaults", () => {
     const labels = resolveOrganizationLabels({
       bilty: "Goods Bilty",
       gaariNumber: "Truck No.",
@@ -120,5 +121,39 @@ describe("Server-side Zod validation & customizable Maripur labels", () => {
     expect(labels.gaariNumber).toBe("Truck No.");
     expect(labels.partyKhata).toBe("Customer Ledger");
     expect(labels.cashbook).toBe("Cashbook");
+  });
+
+  it("requires phone number and allows optional email when inviting staff", () => {
+    const phoneOnly = inviteStaffSchema.safeParse({
+      full_name: "Kamran Munshi",
+      phone: "0300-1234567",
+      email: "",
+      role: "clerk",
+    });
+    expect(phoneOnly.success).toBe(true);
+
+    const missingPhone = inviteStaffSchema.safeParse({
+      full_name: "Kamran Munshi",
+      phone: "",
+      email: "kamran@company.pk",
+      role: "clerk",
+    });
+    expect(missingPhone.success).toBe(false);
+
+    const invalidEmail = inviteStaffSchema.safeParse({
+      full_name: "Kamran Munshi",
+      phone: "0300-1234567",
+      email: "not-an-email",
+      role: "clerk",
+    });
+    expect(invalidEmail.success).toBe(false);
+
+    const phoneAndEmail = inviteStaffSchema.safeParse({
+      full_name: "Kamran Munshi",
+      phone: "0300-1234567",
+      email: "kamran@company.pk",
+      role: "owner",
+    });
+    expect(phoneAndEmail.success).toBe(true);
   });
 });

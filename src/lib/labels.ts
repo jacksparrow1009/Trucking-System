@@ -36,7 +36,7 @@ export const DEFAULT_LABELS: OrganizationLabels = {
   payerLabel: "Freight Payer",
   packagesLabel: "Packages (Nag / Adad)",
   goodsLabel: "Goods Description (Maal)",
-  printHeaderNote: "Goods Receipt / Transport Bilty — Maripur Truck Adda, Karachi",
+  printHeaderNote: "Goods Receipt / Transport Bilty — Trucking Desk",
   printFooterNote: "Goods carried at owner's risk. Please present this Bilty at delivery.",
 };
 

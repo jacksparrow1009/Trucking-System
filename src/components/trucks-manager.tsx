@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tooltip } from "@/components/ui/tooltip";
 import { ArrangementBadge } from "@/components/status-badges";
 import { QuickAddPartyDialog } from "@/components/quick-add-party-dialog";
 import { useI18n } from "@/components/i18n-provider";
@@ -290,10 +291,12 @@ export function TrucksManager({
                           )}
                         </td>
                         <td className="px-4 py-3 text-end">
-                          <Button size="sm" variant="outline" onClick={() => startEdit(t)}>
-                            <Pencil className="h-3.5 w-3.5" />
-                            {f.directoriesForm.editBtn}
-                          </Button>
+                          <Tooltip content={isUrdu ? "گاڑی کی تفصیل میں ترمیم کریں" : `Edit details for ${t.registration_no}`}>
+                            <Button size="sm" variant="outline" onClick={() => startEdit(t)}>
+                              <Pencil className="h-3.5 w-3.5" />
+                              {f.directoriesForm.editBtn}
+                            </Button>
+                          </Tooltip>
                         </td>
                       </tr>
                     );
