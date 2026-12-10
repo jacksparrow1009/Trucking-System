@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FieldError, fieldErrorClass, type FieldErrors } from "@/components/ui/field-error";
 import { useI18n } from "@/components/i18n-provider";
 
 interface ConfirmDeliveryPanelProps {
@@ -35,7 +36,7 @@ export function ConfirmDeliveryPanel({
   defaultReceiverName = "",
 }: ConfirmDeliveryPanelProps) {
   const router = useRouter();
-  const { f } = useI18n();
+  const { isUrdu, f } = useI18n();
   const [receiverName, setReceiverName] = useState(defaultReceiverName);
   const [deliveredAtLocal, setDeliveredAtLocal] = useState(defaultKarachiDatetimeLocal);
   const [notes, setNotes] = useState("");
@@ -43,10 +44,28 @@ export function ConfirmDeliveryPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<"receiverName" | "deliveredAt">>({});
 
   async function handleConfirm(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const nextErrors: FieldErrors<"receiverName" | "deliveredAt"> = {};
+    if (receiverName.trim().length < 2) {
+      nextErrors.receiverName = isUrdu
+        ? "براہ کرم مال وصول کرنے والے کا نام درج کریں۔"
+        : "Please enter the name of the person who received the goods.";
+    }
+    if (!deliveredAtLocal.trim()) {
+      nextErrors.deliveredAt = isUrdu
+        ? "براہ کرم ڈلیوری کی تاریخ اور وقت منتخب کریں۔"
+        : "Please select the delivery date and time.";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     try {
       let receiptPhotoPath: string | null = null;
@@ -104,7 +123,7 @@ export function ConfirmDeliveryPanel({
   }
 
   return (
-    <form onSubmit={handleConfirm} className="space-y-3 rounded-lg border bg-muted/20 p-4">
+    <form onSubmit={handleConfirm} noValidate className="space-y-3 rounded-lg border bg-muted/20 p-4">
       <p className="text-sm font-semibold">
         {f.deliveryForm.title}{" "}
         <span dir="ltr" className="inline-block font-mono">
@@ -121,11 +140,15 @@ export function ConfirmDeliveryPanel({
           <Label htmlFor={`rec-${bookingId}`}>{f.deliveryForm.receivedBy}</Label>
           <Input
             id={`rec-${bookingId}`}
-            required
             placeholder={f.deliveryForm.receivedByPlaceholder}
+            className={fieldErrorClass(fieldErrors.receiverName)}
             value={receiverName}
-            onChange={(e) => setReceiverName(e.target.value)}
+            onChange={(e) => {
+              setReceiverName(e.target.value);
+              if (fieldErrors.receiverName) setFieldErrors((p) => ({ ...p, receiverName: undefined }));
+            }}
           />
+          <FieldError message={fieldErrors.receiverName} />
         </div>
         <div className="space-y-1">
           <Label htmlFor={`time-${bookingId}`}>{f.deliveryForm.deliveredAt}</Label>
@@ -133,10 +156,14 @@ export function ConfirmDeliveryPanel({
             id={`time-${bookingId}`}
             type="datetime-local"
             dir="ltr"
-            required
+            className={fieldErrorClass(fieldErrors.deliveredAt)}
             value={deliveredAtLocal}
-            onChange={(e) => setDeliveredAtLocal(e.target.value)}
+            onChange={(e) => {
+              setDeliveredAtLocal(e.target.value);
+              if (fieldErrors.deliveredAt) setFieldErrors((p) => ({ ...p, deliveredAt: undefined }));
+            }}
           />
+          <FieldError message={fieldErrors.deliveredAt} />
         </div>
       </div>
       <div className="space-y-1">

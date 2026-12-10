@@ -8,6 +8,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FieldError, fieldErrorClass } from "@/components/ui/field-error";
 import {
   Dialog,
   DialogContent,
@@ -217,15 +218,25 @@ export function ReversePaymentDialog({
   amountPaisa: number;
 }) {
   const router = useRouter();
-  const { f } = useI18n();
+  const { isUrdu, f } = useI18n();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reasonError, setReasonError] = useState<string | null>(null);
 
   async function handleReverse(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (reason.trim().length < 3) {
+      setReasonError(
+        isUrdu
+          ? "براہ کرم ریورسل کی واضح وجہ درج کریں (کم از کم 3 حروف)۔"
+          : "Please enter a clear reversal reason (at least 3 characters)."
+      );
+      return;
+    }
+    setReasonError(null);
     setSaving(true);
     try {
       const res = await fetch("/api/payments/reverse", {
@@ -267,7 +278,7 @@ export function ReversePaymentDialog({
             {f.paymentForm.reverseDesc} (<span className="tabular-nums">{formatPkr(amountPaisa)}</span>)
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleReverse} className="space-y-4">
+        <form onSubmit={handleReverse} noValidate className="space-y-4">
           {error && (
             <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
               {error}
@@ -277,11 +288,14 @@ export function ReversePaymentDialog({
             <Label htmlFor={`rev-reason-${paymentId}`}>{f.paymentForm.reverseReason}</Label>
             <Textarea
               id={`rev-reason-${paymentId}`}
-              required
-              minLength={3}
+              className={fieldErrorClass(reasonError)}
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => {
+                setReason(e.target.value);
+                if (reasonError) setReasonError(null);
+              }}
             />
+            <FieldError message={reasonError} />
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>

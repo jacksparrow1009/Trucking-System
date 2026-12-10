@@ -10,6 +10,13 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  FieldError,
+  fieldErrorClass,
+  focusFirstInvalidField,
+  tryParsePkr,
+  type FieldErrors,
+} from "@/components/ui/field-error";
 import { QuickAddPartyDialog } from "@/components/quick-add-party-dialog";
 import { PartyCombobox } from "@/components/party-combobox";
 import { useI18n } from "@/components/i18n-provider";
@@ -69,6 +76,18 @@ export function NewTripForm({
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    FieldErrors<
+      | "tripDate"
+      | "truckNumber"
+      | "driverName"
+      | "routeOrigin"
+      | "truckOwner"
+      | "agreedHire"
+      | "commissionAmount"
+      | "stops"
+    >
+  >({});
 
   function toggleBooking(bookingId: string) {
     setSelectedMap((prev) => {
@@ -108,10 +127,70 @@ export function NewTripForm({
       }))
       .sort((a, b) => a.stop_order - b.stop_order);
 
+    const nextErrors: FieldErrors<
+      | "tripDate"
+      | "truckNumber"
+      | "driverName"
+      | "routeOrigin"
+      | "truckOwner"
+      | "agreedHire"
+      | "commissionAmount"
+      | "stops"
+    > = {};
+
+    if (!tripDate) {
+      nextErrors.tripDate = isUrdu
+        ? "براہ کرم روانگی کی تاریخ منتخب کریں۔"
+        : "Please select the dispatch date.";
+    }
+    if (truckNumber.trim().length < 2) {
+      nextErrors.truckNumber = isUrdu
+        ? "براہ کرم گاڑی نمبر درج کریں (مثلاً TKR-842)۔"
+        : "Please enter the truck registration number (e.g. TKR-842).";
+    }
+    if (driverName.trim().length < 2) {
+      nextErrors.driverName = isUrdu
+        ? "براہ کرم ڈرائیور کا نام درج کریں۔"
+        : "Please enter the driver's name (at least 2 characters).";
+    }
+    if (routeOrigin.trim().length < 2) {
+      nextErrors.routeOrigin = isUrdu
+        ? "براہ کرم روانگی کا شہر درج کریں۔"
+        : "Please enter the route origin city.";
+    }
+    if (arrangement === "hired") {
+      if (!truckOwnerPartyId) {
+        nextErrors.truckOwner = isUrdu
+          ? "کرایہ کی گاڑی کے لیے مالکِ گاڑی منتخب کرنا ضروری ہے۔"
+          : "Please select the truck owner (Malik) for a hired truck.";
+      }
+      const parsedHire = tryParsePkr(agreedHire);
+      if (!parsedHire.ok || parsedHire.paisa <= 0) {
+        nextErrors.agreedHire = isUrdu
+          ? "براہ کرم مالکِ گاڑی کا طے شدہ کرایہ (Rs 0 سے زیادہ) درج کریں۔"
+          : "Please enter the agreed truck hire amount (greater than Rs 0).";
+      }
+    }
+    if (arrangement === "commission") {
+      const parsedComm = tryParsePkr(commission);
+      if (!parsedComm.ok || parsedComm.paisa <= 0) {
+        nextErrors.commissionAmount = isUrdu
+          ? "براہ کرم کمیشن کی رقم (Rs 0 سے زیادہ) درج کریں۔"
+          : "Please enter a commission amount greater than Rs 0.";
+      }
+    }
     if (stops.length === 0) {
-      setError("Select at least one unassigned bilty to load onto this gaari.");
+      nextErrors.stops = isUrdu
+        ? "اس گاڑی پر لوڈ کرنے کے لیے کم از کم ایک بلٹی منتخب کریں۔"
+        : "Please select at least one unassigned bilty to load onto this truck.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      focusFirstInvalidField(nextErrors);
       return;
     }
+    setFieldErrors({});
 
     const derivedRouteDest =
       routeDestination.trim() ||
@@ -159,7 +238,7 @@ export function NewTripForm({
   const selectedCount = Object.values(selectedMap).filter((s) => s.selected).length;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
       {error && (
         <div className="flex flex-col gap-2 rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between">
           <span>{error}</span>
@@ -236,10 +315,14 @@ export function NewTripForm({
                 id="tripDate"
                 type="date"
                 dir="ltr"
-                required
+                className={fieldErrorClass(fieldErrors.tripDate)}
                 value={tripDate}
-                onChange={(e) => setTripDate(e.target.value)}
+                onChange={(e) => {
+                  setTripDate(e.target.value);
+                  if (fieldErrors.tripDate) setFieldErrors((p) => ({ ...p, tripDate: undefined }));
+                }}
               />
+              <FieldError message={fieldErrors.tripDate} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="truckNumber">
@@ -247,23 +330,30 @@ export function NewTripForm({
               </Label>
               <Input
                 id="truckNumber"
-                required
                 dir="ltr"
                 placeholder="TKR-842"
-                className="font-mono uppercase"
+                className={`font-mono uppercase ${fieldErrorClass(fieldErrors.truckNumber)}`}
                 value={truckNumber}
-                onChange={(e) => setTruckNumber(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setTruckNumber(e.target.value.toUpperCase());
+                  if (fieldErrors.truckNumber) setFieldErrors((p) => ({ ...p, truckNumber: undefined }));
+                }}
               />
+              <FieldError message={fieldErrors.truckNumber} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="driverName">{f.tripForm.driverName}</Label>
               <Input
                 id="driverName"
-                required
                 placeholder="Ustad Akram"
+                className={fieldErrorClass(fieldErrors.driverName)}
                 value={driverName}
-                onChange={(e) => setDriverName(e.target.value)}
+                onChange={(e) => {
+                  setDriverName(e.target.value);
+                  if (fieldErrors.driverName) setFieldErrors((p) => ({ ...p, driverName: undefined }));
+                }}
               />
+              <FieldError message={fieldErrors.driverName} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="driverPhone">{f.tripForm.driverPhone}</Label>
@@ -279,10 +369,14 @@ export function NewTripForm({
               <Label htmlFor="routeOrigin">{f.tripForm.routeOrigin}</Label>
               <Input
                 id="routeOrigin"
-                required
+                className={fieldErrorClass(fieldErrors.routeOrigin)}
                 value={routeOrigin}
-                onChange={(e) => setRouteOrigin(e.target.value)}
+                onChange={(e) => {
+                  setRouteOrigin(e.target.value);
+                  if (fieldErrors.routeOrigin) setFieldErrors((p) => ({ ...p, routeOrigin: undefined }));
+                }}
               />
+              <FieldError message={fieldErrors.routeOrigin} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="routeDestination">{f.tripForm.routeDestination}</Label>
@@ -306,18 +400,24 @@ export function NewTripForm({
                     onPartyCreated={(p) => {
                       setParties((prev) => [...prev, p]);
                       setTruckOwnerPartyId(p.id);
+                      if (fieldErrors.truckOwner) setFieldErrors((e) => ({ ...e, truckOwner: undefined }));
                     }}
                   />
                 </div>
                 <PartyCombobox
                   id="truckOwner"
                   required
+                  invalid={Boolean(fieldErrors.truckOwner)}
                   showType
                   parties={parties}
                   value={truckOwnerPartyId}
                   placeholder={f.tripForm.truckOwnerPlaceholder}
-                  onChange={(id) => setTruckOwnerPartyId(id)}
+                  onChange={(id) => {
+                    setTruckOwnerPartyId(id);
+                    if (fieldErrors.truckOwner) setFieldErrors((p) => ({ ...p, truckOwner: undefined }));
+                  }}
                 />
+                <FieldError message={fieldErrors.truckOwner} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="agreedHire">{f.tripForm.agreedHire}</Label>
@@ -326,12 +426,15 @@ export function NewTripForm({
                   type="text"
                   dir="ltr"
                   inputMode="decimal"
-                  required
                   placeholder="75000"
-                  className="tabular-nums font-bold"
+                  className={`tabular-nums font-bold ${fieldErrorClass(fieldErrors.agreedHire)}`}
                   value={agreedHire}
-                  onChange={(e) => setAgreedHire(e.target.value)}
+                  onChange={(e) => {
+                    setAgreedHire(e.target.value);
+                    if (fieldErrors.agreedHire) setFieldErrors((p) => ({ ...p, agreedHire: undefined }));
+                  }}
                 />
+                <FieldError message={fieldErrors.agreedHire} />
               </div>
             </div>
           )}
@@ -366,12 +469,17 @@ export function NewTripForm({
                   type="text"
                   dir="ltr"
                   inputMode="decimal"
-                  required
                   placeholder="5000"
-                  className="tabular-nums font-bold"
+                  className={`tabular-nums font-bold ${fieldErrorClass(fieldErrors.commissionAmount)}`}
                   value={commission}
-                  onChange={(e) => setCommission(e.target.value)}
+                  onChange={(e) => {
+                    setCommission(e.target.value);
+                    if (fieldErrors.commissionAmount) {
+                      setFieldErrors((p) => ({ ...p, commissionAmount: undefined }));
+                    }
+                  }}
                 />
+                <FieldError message={fieldErrors.commissionAmount} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="commissionPayer">{f.tripForm.commPayer}</Label>
@@ -402,12 +510,13 @@ export function NewTripForm({
       </Card>
 
       {/* Attach Unassigned Bilties */}
-      <Card>
+      <Card id="stops" className={fieldErrors.stops ? "border-red-400" : ""}>
         <CardHeader>
           <CardTitle>
             {f.tripForm.step2Title} ({selectedCount})
           </CardTitle>
           <CardDescription>{f.tripForm.step2Desc}</CardDescription>
+          <FieldError message={fieldErrors.stops} />
         </CardHeader>
         <CardContent>
           {unassignedBookings.length === 0 ? (

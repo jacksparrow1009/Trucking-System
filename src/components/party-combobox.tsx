@@ -14,6 +14,7 @@ interface PartyComboboxProps {
   onChange: (partyId: string, party: Party | null) => void;
   placeholder?: string;
   required?: boolean;
+  invalid?: boolean;
   allowClear?: boolean;
   showType?: boolean;
 }
@@ -25,6 +26,7 @@ export function PartyCombobox({
   onChange,
   placeholder,
   required = false,
+  invalid = false,
   allowClear = false,
   showType = false,
 }: PartyComboboxProps) {
@@ -92,18 +94,6 @@ export function PartyCombobox({
 
   return (
     <div ref={containerRef} className="relative">
-      {/* Hidden native input for HTML5 required validation */}
-      {required && (
-        <input
-          tabIndex={-1}
-          aria-hidden="true"
-          required
-          value={value}
-          onChange={() => {}}
-          className="pointer-events-none absolute inset-0 h-0 w-0 opacity-0"
-        />
-      )}
-
       <div className="relative flex items-center">
         <Search className="pointer-events-none absolute start-3 h-4 w-4 text-muted-foreground" />
         <input
@@ -113,6 +103,8 @@ export function PartyCombobox({
           role="combobox"
           aria-expanded={open}
           aria-autocomplete="list"
+          aria-required={required}
+          aria-invalid={invalid}
           autoComplete="off"
           placeholder={placeholder ?? f.paymentForm.partyPlaceholder}
           value={open ? query : displayLabel}
@@ -125,7 +117,12 @@ export function PartyCombobox({
             setQuery(e.target.value);
           }}
           onKeyDown={handleKeyDown}
-          className="flex h-10 w-full rounded-md border border-input bg-card pe-14 ps-9 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            "flex h-10 w-full rounded-lg border bg-white pe-14 ps-9 text-sm shadow-[0_1px_2px_rgba(15,23,42,0.03)] ring-offset-background transition-colors placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2",
+            invalid
+              ? "border-red-500 focus-visible:border-red-600 focus-visible:ring-red-200"
+              : "border-slate-300/90 hover:border-slate-400/90 focus-visible:border-emerald-600 focus-visible:ring-ring/30"
+          )}
         />
         <div className="absolute end-2 flex items-center gap-0.5">
           {allowClear && value && (

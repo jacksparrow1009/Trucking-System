@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { FieldError, fieldErrorClass } from "@/components/ui/field-error";
 import { useI18n } from "@/components/i18n-provider";
 import type { Party, PartyType } from "@/lib/types";
 
@@ -28,7 +29,7 @@ export function QuickAddPartyDialog({
   triggerLabel,
   onPartyCreated,
 }: QuickAddPartyDialogProps) {
-  const { f } = useI18n();
+  const { isUrdu, f } = useI18n();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [partyType, setPartyType] = useState<PartyType>(defaultType);
@@ -36,11 +37,21 @@ export function QuickAddPartyDialog({
   const [city, setCity] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     e.stopPropagation();
     setError(null);
+    if (name.trim().length < 2) {
+      setNameError(
+        isUrdu
+          ? "براہ کرم پارٹی کا نام درج کریں (کم از کم 2 حروف)۔"
+          : "Please enter the party name (at least 2 characters)."
+      );
+      return;
+    }
+    setNameError(null);
     setSaving(true);
     try {
       const res = await fetch("/api/parties", {
@@ -83,7 +94,7 @@ export function QuickAddPartyDialog({
           <DialogTitle>{f.quickParty.title}</DialogTitle>
           <DialogDescription>{f.quickParty.desc}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSave} className="space-y-3">
+        <form onSubmit={handleSave} noValidate className="space-y-3">
           {error && (
             <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
               {error}
@@ -93,12 +104,16 @@ export function QuickAddPartyDialog({
             <Label htmlFor="qp-name">{f.quickParty.nameLabel}</Label>
             <Input
               id="qp-name"
-              required
               autoFocus
               placeholder={f.quickParty.namePlaceholder}
+              className={fieldErrorClass(nameError)}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError) setNameError(null);
+              }}
             />
+            <FieldError message={nameError} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">

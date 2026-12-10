@@ -10,13 +10,14 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FieldError, fieldErrorClass } from "@/components/ui/field-error";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useI18n } from "@/components/i18n-provider";
 import type { Party, PartyType } from "@/lib/types";
 
 export function PartiesManager({ initialParties }: { initialParties: Party[] }) {
   const router = useRouter();
-  const { f } = useI18n();
+  const { isUrdu, f } = useI18n();
   const [parties, setParties] = useState<Party[]>(initialParties);
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<string>("");
@@ -30,6 +31,7 @@ export function PartiesManager({ initialParties }: { initialParties: Party[] }) 
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   function resetForm() {
     setEditingId(null);
@@ -40,6 +42,7 @@ export function PartiesManager({ initialParties }: { initialParties: Party[] }) 
     setAddress("");
     setNotes("");
     setError(null);
+    setNameError(null);
   }
 
   function startEdit(p: Party) {
@@ -56,6 +59,15 @@ export function PartiesManager({ initialParties }: { initialParties: Party[] }) 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (name.trim().length < 2) {
+      setNameError(
+        isUrdu
+          ? "براہ کرم پارٹی کا نام درج کریں (کم از کم 2 حروف)۔"
+          : "Please enter the party name (at least 2 characters)."
+      );
+      return;
+    }
+    setNameError(null);
     setSaving(true);
     try {
       const res = await fetch("/api/parties", {
@@ -121,7 +133,7 @@ export function PartiesManager({ initialParties }: { initialParties: Party[] }) 
           <CardDescription>{f.directoriesForm.partyDesc}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {error && (
               <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                 {error}
@@ -132,11 +144,15 @@ export function PartiesManager({ initialParties }: { initialParties: Party[] }) 
                 <Label htmlFor="p-name">{f.directoriesForm.partyName}</Label>
                 <Input
                   id="p-name"
-                  required
                   placeholder={f.quickParty.namePlaceholder}
+                  className={fieldErrorClass(nameError)}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (nameError) setNameError(null);
+                  }}
                 />
+                <FieldError message={nameError} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="p-type">{f.directoriesForm.partyType}</Label>

@@ -9,6 +9,13 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  FieldError,
+  fieldErrorClass,
+  focusFirstInvalidField,
+  tryParsePkr,
+  type FieldErrors,
+} from "@/components/ui/field-error";
 import { QuickAddPartyDialog } from "@/components/quick-add-party-dialog";
 import { PartyCombobox } from "@/components/party-combobox";
 import { useI18n } from "@/components/i18n-provider";
@@ -48,6 +55,19 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
   const [status, setStatus] = useState<"idle" | "saving" | "error" | "confirmed">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [issuedBilty, setIssuedBilty] = useState<Booking | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    FieldErrors<
+      | "sender"
+      | "receiver"
+      | "otherPayer"
+      | "bookingDate"
+      | "origin"
+      | "destination"
+      | "goodsDescription"
+      | "packageCount"
+      | "agreedFreight"
+    >
+  >({});
 
   const effectivePayerId =
     payerRole === "sender"
@@ -89,12 +109,72 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!senderPartyId || !receiverPartyId || !effectivePayerId) {
-      setStatus("error");
-      setErrorMessage("Please select Sender, Receiver, and Freight Payer.");
-      return;
+    const nextErrors: FieldErrors<
+      | "sender"
+      | "receiver"
+      | "otherPayer"
+      | "bookingDate"
+      | "origin"
+      | "destination"
+      | "goodsDescription"
+      | "packageCount"
+      | "agreedFreight"
+    > = {};
+
+    if (!senderPartyId) {
+      nextErrors.sender = isUrdu
+        ? "براہ کرم بھیجنے والی پارٹی منتخب کریں۔"
+        : "Please select the sender party.";
+    }
+    if (!receiverPartyId) {
+      nextErrors.receiver = isUrdu
+        ? "براہ کرم وصول کرنے والی پارٹی منتخب کریں۔"
+        : "Please select the receiver party.";
+    }
+    if (payerRole === "other" && !otherPayerId) {
+      nextErrors.otherPayer = isUrdu
+        ? "براہ کرم کرایہ ادا کرنے والی پارٹی منتخب کریں۔"
+        : "Please select the freight payer party.";
+    }
+    if (!bookingDate) {
+      nextErrors.bookingDate = isUrdu
+        ? "براہ کرم بکنگ کی تاریخ منتخب کریں۔"
+        : "Please select the booking date.";
+    }
+    if (origin.trim().length < 2) {
+      nextErrors.origin = isUrdu
+        ? "براہ کرم روانگی کا شہر درج کریں۔"
+        : "Please enter the origin city (at least 2 characters).";
+    }
+    if (destination.trim().length < 2) {
+      nextErrors.destination = isUrdu
+        ? "براہ کرم منزل کا شہر درج کریں۔"
+        : "Please enter the destination city (at least 2 characters).";
+    }
+    if (goodsDescription.trim().length < 2) {
+      nextErrors.goodsDescription = isUrdu
+        ? "براہ کرم مال کی تفصیل درج کریں (مثلاً 120 بوریاں چینی)۔"
+        : "Please enter a description of the goods (at least 2 characters).";
+    }
+    const pkgNum = Number(packageCount);
+    if (!packageCount.trim() || !Number.isInteger(pkgNum) || pkgNum < 1) {
+      nextErrors.packageCount = isUrdu
+        ? "نگ / پیکجز کی تعداد کم از کم 1 ہونی چاہیے۔"
+        : "Package count must be a whole number of at least 1.";
+    }
+    const parsedFreight = tryParsePkr(agreedFreight);
+    if (!parsedFreight.ok) {
+      nextErrors.agreedFreight = isUrdu
+        ? "براہ کرم طے شدہ کرایہ (روپے) درست درج کریں۔"
+        : "Please enter a valid agreed freight amount in PKR.";
     }
 
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      focusFirstInvalidField(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setStatus("saving");
     try {
       const res = await fetch("/api/bilties", {
@@ -180,7 +260,7 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
       {status === "error" && errorMessage && (
         <div className="flex flex-col gap-2 rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between">
           <span>{errorMessage}</span>
@@ -216,14 +296,17 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
             <PartyCombobox
               id="sender"
               required
+              invalid={Boolean(fieldErrors.sender)}
               parties={parties}
               value={senderPartyId}
               placeholder={f.biltyForm.senderPlaceholder}
               onChange={(id, found) => {
                 setSenderPartyId(id);
+                if (fieldErrors.sender) setFieldErrors((p) => ({ ...p, sender: undefined }));
                 if (found?.phone) setSenderPhone(found.phone);
               }}
             />
+            <FieldError message={fieldErrors.sender} />
           </div>
 
           <div className="space-y-1.5">
@@ -240,15 +323,18 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
             <PartyCombobox
               id="receiver"
               required
+              invalid={Boolean(fieldErrors.receiver)}
               parties={parties}
               value={receiverPartyId}
               placeholder={f.biltyForm.receiverPlaceholder}
               onChange={(id, found) => {
                 setReceiverPartyId(id);
+                if (fieldErrors.receiver) setFieldErrors((p) => ({ ...p, receiver: undefined }));
                 if (found?.phone) setReceiverPhone(found.phone);
                 if (found?.city && !destination) setDestination(found.city);
               }}
             />
+            <FieldError message={fieldErrors.receiver} />
           </div>
 
           <div className="space-y-1.5">
@@ -301,11 +387,16 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
               <PartyCombobox
                 id="otherPayer"
                 required
+                invalid={Boolean(fieldErrors.otherPayer)}
                 parties={parties}
                 value={otherPayerId}
                 placeholder={f.biltyForm.otherPayerPlaceholder}
-                onChange={(id) => setOtherPayerId(id)}
+                onChange={(id) => {
+                  setOtherPayerId(id);
+                  if (fieldErrors.otherPayer) setFieldErrors((p) => ({ ...p, otherPayer: undefined }));
+                }}
               />
+              <FieldError message={fieldErrors.otherPayer} />
             </div>
           )}
         </CardContent>
@@ -322,30 +413,42 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
               id="bookingDate"
               type="date"
               dir="ltr"
-              required
+              className={fieldErrorClass(fieldErrors.bookingDate)}
               value={bookingDate}
-              onChange={(e) => setBookingDate(e.target.value)}
+              onChange={(e) => {
+                setBookingDate(e.target.value);
+                if (fieldErrors.bookingDate) setFieldErrors((p) => ({ ...p, bookingDate: undefined }));
+              }}
             />
+            <FieldError message={fieldErrors.bookingDate} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="origin">{f.biltyForm.origin}</Label>
             <Input
               id="origin"
-              required
               placeholder="Karachi"
+              className={fieldErrorClass(fieldErrors.origin)}
               value={origin}
-              onChange={(e) => setOrigin(e.target.value)}
+              onChange={(e) => {
+                setOrigin(e.target.value);
+                if (fieldErrors.origin) setFieldErrors((p) => ({ ...p, origin: undefined }));
+              }}
             />
+            <FieldError message={fieldErrors.origin} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="destination">{f.biltyForm.destination}</Label>
             <Input
               id="destination"
-              required
               placeholder={f.biltyForm.destinationPlaceholder}
+              className={fieldErrorClass(fieldErrors.destination)}
               value={destination}
-              onChange={(e) => setDestination(e.target.value)}
+              onChange={(e) => {
+                setDestination(e.target.value);
+                if (fieldErrors.destination) setFieldErrors((p) => ({ ...p, destination: undefined }));
+              }}
             />
+            <FieldError message={fieldErrors.destination} />
           </div>
 
           <div className="space-y-1.5 sm:col-span-3">
@@ -354,11 +457,17 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
             </Label>
             <Input
               id="goodsDescription"
-              required
               placeholder={f.biltyForm.goodsPlaceholder}
+              className={fieldErrorClass(fieldErrors.goodsDescription)}
               value={goodsDescription}
-              onChange={(e) => setGoodsDescription(e.target.value)}
+              onChange={(e) => {
+                setGoodsDescription(e.target.value);
+                if (fieldErrors.goodsDescription) {
+                  setFieldErrors((p) => ({ ...p, goodsDescription: undefined }));
+                }
+              }}
             />
+            <FieldError message={fieldErrors.goodsDescription} />
           </div>
 
           <div className="space-y-1.5">
@@ -371,10 +480,14 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
               dir="ltr"
               min="1"
               step="1"
-              required
+              className={fieldErrorClass(fieldErrors.packageCount)}
               value={packageCount}
-              onChange={(e) => setPackageCount(e.target.value)}
+              onChange={(e) => {
+                setPackageCount(e.target.value);
+                if (fieldErrors.packageCount) setFieldErrors((p) => ({ ...p, packageCount: undefined }));
+              }}
             />
+            <FieldError message={fieldErrors.packageCount} />
           </div>
 
           <div className="space-y-1.5">
@@ -400,12 +513,15 @@ export function NewBiltyForm({ initialParties, labels }: NewBiltyFormProps) {
               type="text"
               dir="ltr"
               inputMode="decimal"
-              required
               placeholder="60000"
-              className="tabular-nums font-semibold"
+              className={`tabular-nums font-semibold ${fieldErrorClass(fieldErrors.agreedFreight)}`}
               value={agreedFreight}
-              onChange={(e) => setAgreedFreight(e.target.value)}
+              onChange={(e) => {
+                setAgreedFreight(e.target.value);
+                if (fieldErrors.agreedFreight) setFieldErrors((p) => ({ ...p, agreedFreight: undefined }));
+              }}
             />
+            <FieldError message={fieldErrors.agreedFreight} />
           </div>
 
           <div className="space-y-1.5 sm:col-span-3">

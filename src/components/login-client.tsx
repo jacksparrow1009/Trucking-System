@@ -10,20 +10,51 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  FieldError,
+  fieldErrorClass,
+  focusFirstInvalidField,
+  isValidEmailFormat,
+  type FieldErrors,
+} from "@/components/ui/field-error";
 import { LanguageToggle } from "@/components/language-toggle";
 import type { Dictionary, Locale } from "@/lib/i18n/translations";
 
 export function LoginClient({ locale, t }: { locale: Locale; t: Dictionary }) {
   const router = useRouter();
+  const isUrdu = locale === "ur";
   const { configured } = getSupabaseEnv();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<"email" | "password">>({});
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const nextErrors: FieldErrors<"email" | "password"> = {};
+    if (!email.trim()) {
+      nextErrors.email = isUrdu
+        ? "براہ کرم اپنا ای میل ایڈریس درج کریں۔"
+        : "Please enter your email address.";
+    } else if (!isValidEmailFormat(email)) {
+      nextErrors.email = isUrdu
+        ? "براہ کرم درست ای میل ایڈریس درج کریں۔"
+        : "Please enter a valid email address (e.g. name@company.pk).";
+    }
+    if (!password) {
+      nextErrors.password = isUrdu
+        ? "براہ کرم اپنا پاس ورڈ درج کریں۔"
+        : "Please enter your password.";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      focusFirstInvalidField(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setLoading(true);
     try {
       const supabase = createClient();
@@ -82,7 +113,7 @@ export function LoginClient({ locale, t }: { locale: Locale; t: Dictionary }) {
             <CardDescription>{t.auth.staffSignInDesc}</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {error && (
                 <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                   {error}
@@ -94,13 +125,17 @@ export function LoginClient({ locale, t }: { locale: Locale; t: Dictionary }) {
                 <Input
                   id="email"
                   type="email"
-                  required
                   dir="ltr"
                   autoComplete="email"
                   placeholder="clerk-a@sindhstar.example"
+                  className={fieldErrorClass(fieldErrors.email)}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                  }}
                 />
+                <FieldError message={fieldErrors.email} />
               </div>
 
               <div className="space-y-1.5">
@@ -108,12 +143,16 @@ export function LoginClient({ locale, t }: { locale: Locale; t: Dictionary }) {
                 <Input
                   id="password"
                   type="password"
-                  required
                   dir="ltr"
                   autoComplete="current-password"
+                  className={fieldErrorClass(fieldErrors.password)}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                  }}
                 />
+                <FieldError message={fieldErrors.password} />
               </div>
 
               <Button type="submit" className="w-full" disabled={loading || !configured}>

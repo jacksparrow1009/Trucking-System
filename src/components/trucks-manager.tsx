@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FieldError, fieldErrorClass } from "@/components/ui/field-error";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ArrangementBadge } from "@/components/status-badges";
 import { QuickAddPartyDialog } from "@/components/quick-add-party-dialog";
@@ -40,6 +41,7 @@ export function TrucksManager({
   const [driverPhone, setDriverPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [regNoError, setRegNoError] = useState<string | null>(null);
 
   const partyById = new Map(parties.map((p) => [p.id, p]));
 
@@ -52,6 +54,7 @@ export function TrucksManager({
     setDriverName("");
     setDriverPhone("");
     setError(null);
+    setRegNoError(null);
   }
 
   function startEdit(t: Truck) {
@@ -68,6 +71,15 @@ export function TrucksManager({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (regNo.trim().length < 2) {
+      setRegNoError(
+        isUrdu
+          ? "براہ کرم گاڑی کا رجسٹریشن نمبر درج کریں (مثلاً TKR-842)۔"
+          : "Please enter the truck registration number (at least 2 characters)."
+      );
+      return;
+    }
+    setRegNoError(null);
     setSaving(true);
     try {
       const payload = {
@@ -128,7 +140,7 @@ export function TrucksManager({
           <CardDescription>{f.directoriesForm.truckDesc}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {error && (
               <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                 {error}
@@ -141,13 +153,16 @@ export function TrucksManager({
                 </Label>
                 <Input
                   id="t-reg"
-                  required
                   dir="ltr"
                   placeholder="TKR-842"
-                  className="font-mono uppercase"
+                  className={`font-mono uppercase ${fieldErrorClass(regNoError)}`}
                   value={regNo}
-                  onChange={(e) => setRegNo(e.target.value.toUpperCase())}
+                  onChange={(e) => {
+                    setRegNo(e.target.value.toUpperCase());
+                    if (regNoError) setRegNoError(null);
+                  }}
                 />
+                <FieldError message={regNoError} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="t-own">{f.directoriesForm.defaultArrangement}</Label>

@@ -9,6 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  FieldError,
+  fieldErrorClass,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/components/ui/field-error";
 import { PartyCombobox } from "@/components/party-combobox";
 import { useI18n } from "@/components/i18n-provider";
 import {
@@ -69,7 +75,7 @@ export function NewPaymentForm({
   defaultTripId = "",
   defaultBookingId = "",
 }: NewPaymentFormProps) {
-  const { f } = useI18n();
+  const { isUrdu, f } = useI18n();
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => generateIdempotencyKey());
   const [purpose, setPurpose] = useState<PaymentPurpose>(defaultPurpose);
   const [direction, setDirection] = useState<PaymentDirection>(PURPOSE_DIRECTION[defaultPurpose]);
@@ -93,6 +99,9 @@ export function NewPaymentForm({
 
   const [status, setStatus] = useState<"idle" | "saving" | "error" | "confirmed">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    FieldErrors<"paymentDate" | "amount" | "party" | "trip">
+  >({});
   const [confirmedPayment, setConfirmedPayment] = useState<{
     payment: Payment;
     allocated_paisa: number;
@@ -179,11 +188,46 @@ export function NewPaymentForm({
     e.preventDefault();
     setErrorMessage(null);
 
+    const nextErrors: FieldErrors<"paymentDate" | "amount" | "party" | "trip"> = {};
+    if (!paymentDate) {
+      nextErrors.paymentDate = isUrdu
+        ? "براہ کرم ادائیگی کی تاریخ منتخب کریں۔"
+        : "Please select the payment date.";
+    }
     if (parsedAmountPaisa <= 0) {
-      setStatus("error");
-      setErrorMessage("Enter a payment amount greater than Rs 0.");
+      nextErrors.amount = isUrdu
+        ? "براہ کرم Rs 0 سے زیادہ درست رقم درج کریں۔"
+        : "Please enter a valid payment amount greater than Rs 0.";
+    }
+    const partyRequired =
+      purpose === "customer_freight" ||
+      purpose === "truck_hire_payment" ||
+      purpose === "commission_receipt";
+    if (partyRequired && !partyId) {
+      nextErrors.party =
+        purpose === "truck_hire_payment"
+          ? isUrdu
+            ? "براہ کرم مالکِ گاڑی منتخب کریں۔"
+            : "Please select the truck owner (Malik)."
+          : isUrdu
+            ? "براہ کرم پارٹی منتخب کریں۔"
+            : "Please select a party for this entry.";
+    }
+    const tripRequired =
+      purpose === "driver_advance" ||
+      purpose === "driver_advance_return" ||
+      purpose === "commission_receipt";
+    if (tripRequired && !tripId) {
+      nextErrors.trip = isUrdu
+        ? "براہ کرم متعلقہ گاڑی کا ٹرپ منتخب کریں۔"
+        : "Please select the linked truck trip for this purpose.";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      focusFirstInvalidField(nextErrors);
       return;
     }
+    setFieldErrors({});
 
     const allocations: Array<{ booking_id: string; amount_paisa: string }> = [];
     if (purpose === "customer_freight") {
@@ -319,7 +363,7 @@ export function NewPaymentForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
       {status === "error" && errorMessage && (
         <div className="flex flex-col gap-2 rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between">
           <span>{errorMessage}</span>
@@ -384,10 +428,14 @@ export function NewPaymentForm({
               id="paymentDate"
               type="date"
               dir="ltr"
-              required
+              className={fieldErrorClass(fieldErrors.paymentDate)}
               value={paymentDate}
-              onChange={(e) => setPaymentDate(e.target.value)}
+              onChange={(e) => {
+                setPaymentDate(e.target.value);
+                if (fieldErrors.paymentDate) setFieldErrors((p) => ({ ...p, paymentDate: undefined }));
+              }}
             />
+            <FieldError message={fieldErrors.paymentDate} />
           </div>
 
           <div className="space-y-1.5">
@@ -397,12 +445,15 @@ export function NewPaymentForm({
               type="text"
               dir="ltr"
               inputMode="decimal"
-              required
               placeholder="30000"
-              className="tabular-nums font-bold"
+              className={`tabular-nums font-bold ${fieldErrorClass(fieldErrors.amount)}`}
               value={amountInput}
-              onChange={(e) => setAmountInput(e.target.value)}
+              onChange={(e) => {
+                setAmountInput(e.target.value);
+                if (fieldErrors.amount) setFieldErrors((p) => ({ ...p, amount: undefined }));
+              }}
             />
+            <FieldError message={fieldErrors.amount} />
           </div>
 
           <div className="space-y-1.5">
@@ -419,6 +470,7 @@ export function NewPaymentForm({
               value={partyId}
               showType
               allowClear
+              invalid={Boolean(fieldErrors.party)}
               required={
                 purpose === "customer_freight" ||
                 purpose === "truck_hire_payment" ||
@@ -428,13 +480,23 @@ export function NewPaymentForm({
               onChange={(id) => {
                 setPartyId(id);
                 setAllocInputs({});
+                if (fieldErrors.party) setFieldErrors((p) => ({ ...p, party: undefined }));
               }}
             />
+            <FieldError message={fieldErrors.party} />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="trip">{f.paymentForm.tripLabel}</Label>
-            <Select id="trip" value={tripId} onChange={(e) => setTripId(e.target.value)}>
+            <Select
+              id="trip"
+              value={tripId}
+              className={fieldErrorClass(fieldErrors.trip)}
+              onChange={(e) => {
+                setTripId(e.target.value);
+                if (fieldErrors.trip) setFieldErrors((p) => ({ ...p, trip: undefined }));
+              }}
+            >
               <option value="">{f.paymentForm.tripNone}</option>
               {trips.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -443,6 +505,7 @@ export function NewPaymentForm({
                 </option>
               ))}
             </Select>
+            <FieldError message={fieldErrors.trip} />
           </div>
 
           <div className="space-y-1.5">

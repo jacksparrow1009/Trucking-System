@@ -9,23 +9,62 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  FieldError,
+  fieldErrorClass,
+  focusFirstInvalidField,
+  isValidEmailFormat,
+  type FieldErrors,
+} from "@/components/ui/field-error";
 import { LanguageToggle } from "@/components/language-toggle";
 import { useI18n } from "@/components/i18n-provider";
 
 export default function SignupPage() {
   const router = useRouter();
-  const { locale, t, f } = useI18n();
+  const { locale, isUrdu, t, f } = useI18n();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<"fullName" | "email" | "password">>({});
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setInfo(null);
+
+    const nextErrors: FieldErrors<"fullName" | "email" | "password"> = {};
+    if (fullName.trim().length < 2) {
+      nextErrors.fullName = isUrdu
+        ? "براہ کرم اپنا پورا نام درج کریں (کم از کم 2 حروف)۔"
+        : "Please enter your full name (at least 2 characters).";
+    }
+    if (!email.trim()) {
+      nextErrors.email = isUrdu
+        ? "براہ کرم اپنا ای میل ایڈریس درج کریں۔"
+        : "Please enter your email address.";
+    } else if (!isValidEmailFormat(email)) {
+      nextErrors.email = isUrdu
+        ? "براہ کرم درست ای میل ایڈریس درج کریں۔"
+        : "Please enter a valid email address (e.g. name@company.pk).";
+    }
+    if (!password) {
+      nextErrors.password = isUrdu
+        ? "براہ کرم پاس ورڈ درج کریں۔"
+        : "Please enter a password.";
+    } else if (password.length < 8) {
+      nextErrors.password = isUrdu
+        ? "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔"
+        : "Password must be at least 8 characters long.";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      focusFirstInvalidField(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setLoading(true);
     try {
       const supabase = createClient();
@@ -77,7 +116,7 @@ export default function SignupPage() {
             <CardDescription>{f.onboardingForm.signupRegisterDesc}</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {error && (
                 <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                   {error}
@@ -93,11 +132,15 @@ export default function SignupPage() {
                 <Label htmlFor="fullName">{t.auth.fullName}</Label>
                 <Input
                   id="fullName"
-                  required
                   placeholder="Haji Tariq Mehmood"
+                  className={fieldErrorClass(fieldErrors.fullName)}
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (fieldErrors.fullName) setFieldErrors((p) => ({ ...p, fullName: undefined }));
+                  }}
                 />
+                <FieldError message={fieldErrors.fullName} />
               </div>
 
               <div className="space-y-1.5">
@@ -106,11 +149,15 @@ export default function SignupPage() {
                   id="email"
                   type="email"
                   dir="ltr"
-                  required
                   placeholder="name@company.pk"
+                  className={fieldErrorClass(fieldErrors.email)}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                  }}
                 />
+                <FieldError message={fieldErrors.email} />
               </div>
 
               <div className="space-y-1.5">
@@ -119,11 +166,14 @@ export default function SignupPage() {
                   id="password"
                   type="password"
                   dir="ltr"
-                  required
-                  minLength={8}
+                  className={fieldErrorClass(fieldErrors.password)}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                  }}
                 />
+                <FieldError message={fieldErrors.password} />
               </div>
 
               <Button type="submit" className="w-full" disabled={loading}>

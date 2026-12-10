@@ -9,6 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  FieldError,
+  fieldErrorClass,
+  isValidEmailFormat,
+  type FieldErrors,
+} from "@/components/ui/field-error";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useI18n } from "@/components/i18n-provider";
@@ -57,6 +63,12 @@ export function SettingsForms({
   const [invRole, setInvRole] = useState<StaffRole>("clerk");
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteFieldErrors, setInviteFieldErrors] = useState<
+    FieldErrors<"invName" | "invPhone" | "invEmail">
+  >({});
+  const [settingsFieldErrors, setSettingsFieldErrors] = useState<
+    FieldErrors<"orgName" | "biltyPrefix">
+  >({});
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
   const [confirmAction, setConfirmAction] = useState<{
@@ -70,6 +82,23 @@ export function SettingsForms({
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
     setLabelMsg(null);
+
+    const nextSettingsErrors: FieldErrors<"orgName" | "biltyPrefix"> = {};
+    if (name.trim().length < 2) {
+      nextSettingsErrors.orgName = isUrdu
+        ? "براہ کرم تنظیم کا نام درج کریں (کم از کم 2 حروف)۔"
+        : "Please enter the organization name (at least 2 characters).";
+    }
+    if (!biltyPrefix.trim() || !/^[A-Za-z0-9-]+$/.test(biltyPrefix.trim())) {
+      nextSettingsErrors.biltyPrefix = isUrdu
+        ? "بلٹی پریفکس صرف حروف، نمبرز یا ہائفن پر مشتمل ہو (مثلاً BLT)۔"
+        : "Enter a valid bilty prefix (letters, numbers, or hyphens only).";
+    }
+    if (Object.keys(nextSettingsErrors).length > 0) {
+      setSettingsFieldErrors(nextSettingsErrors);
+      return;
+    }
+    setSettingsFieldErrors({});
     setSavingLabels(true);
     try {
       const res = await fetch("/api/organizations", {
@@ -101,6 +130,32 @@ export function SettingsForms({
   async function handleInviteStaff(e: React.FormEvent) {
     e.preventDefault();
     setInviteError(null);
+
+    const nextInvErrors: FieldErrors<"invName" | "invPhone" | "invEmail"> = {};
+    if (invName.trim().length < 2) {
+      nextInvErrors.invName = isUrdu
+        ? "براہ کرم عملے کا پورا نام درج کریں (کم از کم 2 حروف)۔"
+        : "Please enter the staff member's full name (at least 2 characters).";
+    }
+    if (!invPhone.trim()) {
+      nextInvErrors.invPhone = isUrdu
+        ? "براہ کرم عملے کا فون نمبر درج کریں (لازمی)۔"
+        : "Please enter the staff member's phone number.";
+    } else if (invPhone.trim().length < 7) {
+      nextInvErrors.invPhone = isUrdu
+        ? "فون نمبر درست نہیں لگتا (کم از کم 7 ہندسے درج کریں)۔"
+        : "Please enter a valid phone number (at least 7 digits).";
+    }
+    if (invEmail.trim() && !isValidEmailFormat(invEmail)) {
+      nextInvErrors.invEmail = isUrdu
+        ? "درست ای میل درج کریں یا اس خانے کو خالی چھوڑ دیں۔"
+        : "Please enter a valid email address or leave it blank.";
+    }
+    if (Object.keys(nextInvErrors).length > 0) {
+      setInviteFieldErrors(nextInvErrors);
+      return;
+    }
+    setInviteFieldErrors({});
     setInviting(true);
     try {
       const res = await fetch("/api/organizations/invitations", {
@@ -286,7 +341,11 @@ export function SettingsForms({
           </div>
 
           {isOwner && (
-            <form onSubmit={handleInviteStaff} className="space-y-3 rounded-lg border bg-muted/20 p-4">
+            <form
+              onSubmit={handleInviteStaff}
+              noValidate
+              className="space-y-3 rounded-lg border bg-muted/20 p-4"
+            >
               <p className="text-sm font-semibold">{f.settingsForm.inviteTitle}</p>
               {inviteError && (
                 <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
@@ -298,11 +357,17 @@ export function SettingsForms({
                   <Label htmlFor="invName">{f.settingsForm.fullName}</Label>
                   <Input
                     id="invName"
-                    required
                     placeholder="Kamran Munshi"
+                    className={fieldErrorClass(inviteFieldErrors.invName)}
                     value={invName}
-                    onChange={(e) => setInvName(e.target.value)}
+                    onChange={(e) => {
+                      setInvName(e.target.value);
+                      if (inviteFieldErrors.invName) {
+                        setInviteFieldErrors((p) => ({ ...p, invName: undefined }));
+                      }
+                    }}
                   />
+                  <FieldError message={inviteFieldErrors.invName} />
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="invPhone">{f.settingsForm.phone}</Label>
@@ -310,11 +375,17 @@ export function SettingsForms({
                     id="invPhone"
                     type="tel"
                     dir="ltr"
-                    required
                     placeholder="0300-1234567"
+                    className={fieldErrorClass(inviteFieldErrors.invPhone)}
                     value={invPhone}
-                    onChange={(e) => setInvPhone(e.target.value)}
+                    onChange={(e) => {
+                      setInvPhone(e.target.value);
+                      if (inviteFieldErrors.invPhone) {
+                        setInviteFieldErrors((p) => ({ ...p, invPhone: undefined }));
+                      }
+                    }}
                   />
+                  <FieldError message={inviteFieldErrors.invPhone} />
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="invEmail">{f.settingsForm.email}</Label>
@@ -323,9 +394,16 @@ export function SettingsForms({
                     type="email"
                     dir="ltr"
                     placeholder={isUrdu ? "اختیاری" : "Optional"}
+                    className={fieldErrorClass(inviteFieldErrors.invEmail)}
                     value={invEmail}
-                    onChange={(e) => setInvEmail(e.target.value)}
+                    onChange={(e) => {
+                      setInvEmail(e.target.value);
+                      if (inviteFieldErrors.invEmail) {
+                        setInviteFieldErrors((p) => ({ ...p, invEmail: undefined }));
+                      }
+                    }}
                   />
+                  <FieldError message={inviteFieldErrors.invEmail} />
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="invRole">{f.settingsForm.role}</Label>
@@ -435,7 +513,7 @@ export function SettingsForms({
           <CardDescription>{f.settingsForm.profileDesc}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSaveSettings} className="space-y-4">
+          <form onSubmit={handleSaveSettings} noValidate className="space-y-4">
             {labelMsg && (
               <div className="flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
                 <CheckCircle2 className="h-4 w-4" />
@@ -448,9 +526,16 @@ export function SettingsForms({
                 <Label>{f.settingsForm.orgName}</Label>
                 <Input
                   disabled={!isOwner}
+                  className={fieldErrorClass(settingsFieldErrors.orgName)}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (settingsFieldErrors.orgName) {
+                      setSettingsFieldErrors((p) => ({ ...p, orgName: undefined }));
+                    }
+                  }}
                 />
+                <FieldError message={settingsFieldErrors.orgName} />
               </div>
               <div className="space-y-1.5">
                 <Label>{f.settingsForm.addaLocation}</Label>
@@ -474,9 +559,16 @@ export function SettingsForms({
                 <Input
                   disabled={!isOwner}
                   dir="ltr"
+                  className={fieldErrorClass(settingsFieldErrors.biltyPrefix)}
                   value={biltyPrefix}
-                  onChange={(e) => setBiltyPrefix(e.target.value.toUpperCase())}
+                  onChange={(e) => {
+                    setBiltyPrefix(e.target.value.toUpperCase());
+                    if (settingsFieldErrors.biltyPrefix) {
+                      setSettingsFieldErrors((p) => ({ ...p, biltyPrefix: undefined }));
+                    }
+                  }}
                 />
+                <FieldError message={settingsFieldErrors.biltyPrefix} />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label>{f.settingsForm.orgAddress}</Label>

@@ -7,6 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import {
+  FieldError,
+  fieldErrorClass,
+  tryParsePkr,
+  type FieldErrors,
+} from "@/components/ui/field-error";
 import { useI18n } from "@/components/i18n-provider";
 import { todayKarachiDate } from "@/lib/format";
 import { generateIdempotencyKey } from "@/lib/utils";
@@ -14,7 +20,7 @@ import type { ExpenseCategory, ExpenseFundingSource, PaymentMethod } from "@/lib
 
 export function TripExpenseForm({ tripId }: { tripId: string }) {
   const router = useRouter();
-  const { f } = useI18n();
+  const { isUrdu, f } = useI18n();
   const [idempotencyKey, setIdempotencyKey] = useState(() => generateIdempotencyKey());
   const [expenseDate, setExpenseDate] = useState(todayKarachiDate());
   const [category, setCategory] = useState<ExpenseCategory>("diesel");
@@ -24,10 +30,36 @@ export function TripExpenseForm({ tripId }: { tripId: string }) {
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    FieldErrors<"expenseDate" | "amount" | "description">
+  >({});
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const nextErrors: FieldErrors<"expenseDate" | "amount" | "description"> = {};
+    if (!expenseDate) {
+      nextErrors.expenseDate = isUrdu
+        ? "براہ کرم خرچ کی تاریخ منتخب کریں۔"
+        : "Please select the expense date.";
+    }
+    const parsedAmt = tryParsePkr(amount);
+    if (!parsedAmt.ok || parsedAmt.paisa <= 0) {
+      nextErrors.amount = isUrdu
+        ? "براہ کرم Rs 0 سے زیادہ درست رقم درج کریں۔"
+        : "Please enter an expense amount greater than Rs 0.";
+    }
+    if (description.trim().length < 2) {
+      nextErrors.description = isUrdu
+        ? "براہ کرم خرچ کی تفصیل درج کریں (کم از کم 2 حروف)۔"
+        : "Please enter a brief description of the expense (at least 2 characters).";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     try {
       const res = await fetch("/api/trips/expenses", {
@@ -61,7 +93,7 @@ export function TripExpenseForm({ tripId }: { tripId: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border bg-muted/20 p-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-3 rounded-lg border bg-muted/20 p-4">
       <p className="text-sm font-semibold">{f.tripExpenseForm.title}</p>
       <p className="text-xs text-muted-foreground">{f.tripExpenseForm.helper}</p>
       {error && (
@@ -75,9 +107,14 @@ export function TripExpenseForm({ tripId }: { tripId: string }) {
           <Input
             type="date"
             dir="ltr"
+            className={fieldErrorClass(fieldErrors.expenseDate)}
             value={expenseDate}
-            onChange={(e) => setExpenseDate(e.target.value)}
+            onChange={(e) => {
+              setExpenseDate(e.target.value);
+              if (fieldErrors.expenseDate) setFieldErrors((p) => ({ ...p, expenseDate: undefined }));
+            }}
           />
+          <FieldError message={fieldErrors.expenseDate} />
         </div>
         <div className="space-y-1">
           <Label>{f.tripExpenseForm.category}</Label>
@@ -100,21 +137,28 @@ export function TripExpenseForm({ tripId }: { tripId: string }) {
             type="text"
             dir="ltr"
             inputMode="decimal"
-            required
             placeholder="12000"
-            className="tabular-nums font-semibold"
+            className={`tabular-nums font-semibold ${fieldErrorClass(fieldErrors.amount)}`}
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => {
+              setAmount(e.target.value);
+              if (fieldErrors.amount) setFieldErrors((p) => ({ ...p, amount: undefined }));
+            }}
           />
+          <FieldError message={fieldErrors.amount} />
         </div>
         <div className="space-y-1 sm:col-span-2">
           <Label>{f.tripExpenseForm.description}</Label>
           <Input
-            required
             placeholder={f.tripExpenseForm.descPlaceholder}
+            className={fieldErrorClass(fieldErrors.description)}
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              if (fieldErrors.description) setFieldErrors((p) => ({ ...p, description: undefined }));
+            }}
           />
+          <FieldError message={fieldErrors.description} />
         </div>
         <div className="space-y-1">
           <Label>{f.tripExpenseForm.fundedFrom}</Label>
