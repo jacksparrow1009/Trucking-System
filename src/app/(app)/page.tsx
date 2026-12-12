@@ -1,9 +1,11 @@
 import Link from "next/link";
 import {
+  ArrowDownLeft,
   ArrowRight,
-  Banknote,
+  ArrowUpRight,
   BookOpen,
   ClipboardList,
+  MessageCircle,
   PlusCircle,
   Search,
   Truck,
@@ -19,6 +21,7 @@ import {
   computeTruckOwnerDues,
   getCommissionOnlyBookingIds,
 } from "@/lib/ledger/engine";
+import { buildKhataWhatsAppMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -84,9 +87,14 @@ export default async function MunshiDeskPage() {
 
   const commissionBookingIds = getCommissionOnlyBookingIds(trips, tripBookings);
 
-  // Q2: Customer receivables & Truck owner dues
+  // Money to collect (Customer receivables) & Money to pay (Truck owner dues)
   let totalCustomerOwedPaisa = 0;
-  const customerDues: Array<{ party: Party; balanceDuePaisa: number }> = [];
+  const customerDues: Array<{
+    party: Party;
+    totalBilledPaisa: number;
+    totalReceivedPaisa: number;
+    balanceDuePaisa: number;
+  }> = [];
   for (const party of parties) {
     if (party.party_type === "customer" || party.party_type === "both") {
       const khata = computePartyKhata({
@@ -99,7 +107,12 @@ export default async function MunshiDeskPage() {
       });
       if (khata.balanceDuePaisa > 0) {
         totalCustomerOwedPaisa += khata.balanceDuePaisa;
-        customerDues.push({ party, balanceDuePaisa: khata.balanceDuePaisa });
+        customerDues.push({
+          party,
+          totalBilledPaisa: khata.totalBilledPaisa,
+          totalReceivedPaisa: khata.totalReceivedPaisa,
+          balanceDuePaisa: khata.balanceDuePaisa,
+        });
       }
     }
   }
@@ -119,7 +132,7 @@ export default async function MunshiDeskPage() {
     }
   }
 
-  // Q3: Today's Cashbook
+  // Today's Cash in Drawer
   const cashbook = computeDailyCashbook({
     targetDate: today,
     initialOpeningCashPaisa: ctx.organization.initial_opening_cash_paisa,
@@ -129,25 +142,14 @@ export default async function MunshiDeskPage() {
 
   const inTransitCount = bookings.filter((b) => b.delivery_status === "in_transit").length;
   const bookedWaitingCount = bookings.filter((b) => b.delivery_status === "booked").length;
-  const deliveredCount = bookings.filter((b) => b.delivery_status === "delivered").length;
-
-  let unpaidCount = 0;
-  for (const b of bookings) {
-    if (b.delivery_status === "cancelled") continue;
-    const bal = computeBiltyBalance(b, allocations, commissionBookingIds);
-    if (!bal.isCommissionOnly && bal.balanceDuePaisa > 0) unpaidCount += 1;
-  }
-
-  const bookingById = new Map(bookings.map((b) => [b.id, b]));
-  const activeTrips = trips.filter((tr) => tr.status === "dispatched").slice(0, 3);
   const recentBookings = bookings.slice(0, 8);
   const { t, locale } = ctx;
   const isUrdu = locale === "ur";
 
   return (
     <div className="space-y-6">
-      {/* Header + Primary Action */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Simple Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
@@ -158,110 +160,129 @@ export default async function MunshiDeskPage() {
               {t.common.today}: <span className="tabular-nums">{formatDateKarachi(today)}</span>
             </span>
           </div>
-          <p className="mt-0.5 text-sm text-slate-600">{ctx.organization.name}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Tooltip
-            content={isUrdu ? "نیا مال بک کریں اور بلٹی بنائیں" : `Book goods and issue a new ${ctx.labels.bilty}`}
-            side="bottom"
-          >
-            <Button asChild size="lg">
-              <Link href="/bilties/new">
-                <PlusCircle className="h-4 w-4" />
-                {isUrdu ? t.nav.newBilty : `New ${ctx.labels.bilty}`}
-              </Link>
-            </Button>
-          </Tooltip>
-          <Tooltip
-            content={isUrdu ? "کیش یا بینک وصولی / ادائیگی درج کریں" : "Record customer receipt, truck hire payment, or expense"}
-            side="bottom"
-          >
-            <Button asChild variant="outline" size="lg">
-              <Link href="/payments/new">
-                <Banknote className="h-4 w-4 text-emerald-700" />
-                {t.dashboard.recordPayment}
-              </Link>
-            </Button>
-          </Tooltip>
-          <Tooltip
-            content={isUrdu ? "بک شدہ بلٹیاں گاڑی پر لوڈ کر کے روانہ کریں" : "Assign waiting bilties to a truck and dispatch"}
-            side="bottom"
-          >
-            <Button asChild variant="outline" size="lg">
-              <Link href="/trips/new">
-                <Truck className="h-4 w-4 text-slate-700" />
-                {t.dashboard.dispatchTruck}
-              </Link>
-            </Button>
-          </Tooltip>
+          <p className="mt-0.5 text-sm text-slate-600">
+            {ctx.organization.name} ·{" "}
+            <span className="font-medium text-slate-800">
+              {inTransitCount} {t.dashboard.inTransitCount}
+            </span>
+            {bookedWaitingCount > 0 && (
+              <>
+                {" "}
+                ·{" "}
+                <span className="font-medium text-amber-700">
+                  {bookedWaitingCount} {t.dashboard.waitingAtAdda}
+                </span>
+              </>
+            )}
+          </p>
         </div>
       </div>
 
-      {/* Question 1: Quick Search Bar */}
+      {/* Block 1: 4 Big Color-Coded Action Tiles (Zero-Confusion Daily Tasks) */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Link
+          href="/bilties/new"
+          className="group flex flex-col justify-between rounded-2xl border-2 border-emerald-200 bg-emerald-600 p-4 text-white shadow-sm transition-all hover:bg-emerald-700 hover:shadow-md"
+        >
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20">
+            <PlusCircle className="h-6 w-6 text-white" />
+          </div>
+          <div className="mt-3">
+            <p className="text-base font-bold leading-tight">
+              {isUrdu ? "نئی بلٹی بنائیں" : `New ${ctx.labels.bilty}`}
+            </p>
+            <p className="mt-0.5 text-xs text-emerald-100">
+              {isUrdu ? "مال بک کریں اور پرچی نکالیں" : "Book goods & print receipt"}
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/trips/new"
+          className="group flex flex-col justify-between rounded-2xl border-2 border-sky-200 bg-white p-4 text-slate-900 shadow-sm transition-all hover:border-sky-400 hover:bg-sky-50/40"
+        >
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+            <Truck className="h-6 w-6" />
+          </div>
+          <div className="mt-3">
+            <p className="text-base font-bold leading-tight text-slate-900">
+              {isUrdu ? "گاڑی روانہ کریں" : "Send Truck"}
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {bookedWaitingCount > 0
+                ? isUrdu
+                  ? `${bookedWaitingCount} بلٹیاں اڈے پر منتظر`
+                  : `${bookedWaitingCount} bilties waiting at adda`
+                : isUrdu
+                  ? "بلٹیاں لوڈ کر کے گاڑی بھیجیں"
+                  : "Load bilties & dispatch"}
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/payments/new?purpose=customer_freight"
+          className="group flex flex-col justify-between rounded-2xl border-2 border-emerald-200 bg-white p-4 text-slate-900 shadow-sm transition-all hover:border-emerald-400 hover:bg-emerald-50/40"
+        >
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+            <ArrowDownLeft className="h-6 w-6" />
+          </div>
+          <div className="mt-3">
+            <p className="text-base font-bold leading-tight text-emerald-800">
+              {isUrdu ? "پیسے آئے (وصولی)" : "Cash In (Received)"}
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {isUrdu ? "پارٹی سے کرایہ وصول کریں" : "Collect money from party"}
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/payments/new?purpose=truck_hire_payment"
+          className="group flex flex-col justify-between rounded-2xl border-2 border-rose-200 bg-white p-4 text-slate-900 shadow-sm transition-all hover:border-rose-400 hover:bg-rose-50/40"
+        >
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+            <ArrowUpRight className="h-6 w-6" />
+          </div>
+          <div className="mt-3">
+            <p className="text-base font-bold leading-tight text-rose-800">
+              {isUrdu ? "پیسے دیے (ادائیگی)" : "Cash Out (Paid)"}
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {isUrdu ? "مالکِ گاڑی، ڈرائیور یا خرچ" : "Pay truck owner or expense"}
+            </p>
+          </div>
+        </Link>
+      </div>
+
+      {/* Block 2: One Big Simple Search Bar */}
       <Card className="border-slate-200/90 bg-white">
         <CardContent className="p-3">
           <form action="/bilties" method="GET" className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
               <input
                 name="q"
                 type="search"
                 placeholder={t.dashboard.searchPlaceholder}
-                className="flex h-10 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-sm transition-colors placeholder:text-slate-400 focus:bg-white focus-visible:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                className="flex h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-3 text-base transition-colors placeholder:text-slate-400 focus:bg-white focus-visible:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:text-sm"
               />
             </div>
-            <Button type="submit">{t.dashboard.searchButton}</Button>
+            <Button type="submit" size="lg">
+              {t.dashboard.searchButton}
+            </Button>
           </form>
         </CardContent>
       </Card>
 
-      {/* The Three Everyday Questions at a Glance */}
+      {/* Block 3: 3 Plain Everyday Money Numbers (Lena Hai · Dena Hai · Cash in Drawer) */}
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-emerald-600" />
+          <div className="absolute inset-x-0 top-0 h-1.5 bg-amber-500" />
           <CardHeader className="pb-3 pt-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  {t.dashboard.maalGaariStatus}
-                </CardDescription>
-                <CardTitle className="mt-2 text-2xl font-extrabold text-slate-900">
-                  <span className="tabular-nums">{inTransitCount}</span>{" "}
-                  <span className="text-base font-semibold text-slate-600">
-                    {t.dashboard.inTransitCount}
-                  </span>
-                </CardTitle>
-              </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70">
-                <Truck className="h-5 w-5" />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-0 border-t border-slate-100 bg-slate-50/50 py-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-slate-600">
-                <span className="tabular-nums font-semibold text-slate-900">
-                  {bookedWaitingCount}
-                </span>{" "}
-                {t.dashboard.waitingAtAdda}
-              </span>
-              <Link
-                href="/trips"
-                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
-              >
-                {t.dashboard.openTripsDeliveries}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-amber-500" />
-          <CardHeader className="pb-3 pt-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <CardDescription className="text-xs font-bold uppercase tracking-wide text-amber-800">
                   {t.dashboard.khataReceivable}
                 </CardDescription>
                 <CardTitle className="tabular-nums mt-2 text-2xl font-extrabold text-amber-700">
@@ -273,31 +294,51 @@ export default async function MunshiDeskPage() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="space-y-0 border-t border-slate-100 bg-slate-50/50 py-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-slate-600">
-                {t.dashboard.truckOwnerDues}:{" "}
-                <span className="tabular-nums font-semibold text-slate-900">
-                  {formatPkr(totalTruckOwnerDuePaisa)}
-                </span>
-              </span>
-              <Link
-                href="/khata"
-                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
-              >
-                {t.dashboard.viewKhataOwnerDues}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
+          <CardContent className="border-t border-slate-100 bg-slate-50/50 py-3 text-xs">
+            <Link
+              href="/khata"
+              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+            >
+              {t.dashboard.viewKhataOwnerDues}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </CardContent>
         </Card>
 
         <Card className="relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500" />
+          <div className="absolute inset-x-0 top-0 h-1.5 bg-rose-500" />
           <CardHeader className="pb-3 pt-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <CardDescription className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <CardDescription className="text-xs font-bold uppercase tracking-wide text-rose-800">
+                  {t.dashboard.truckOwnerDues}
+                </CardDescription>
+                <CardTitle className="tabular-nums mt-2 text-2xl font-extrabold text-rose-700">
+                  {formatPkr(totalTruckOwnerDuePaisa)}
+                </CardTitle>
+              </div>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200/70">
+                <Truck className="h-5 w-5" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="border-t border-slate-100 bg-slate-50/50 py-3 text-xs">
+            <Link
+              href="/khata"
+              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+            >
+              {isUrdu ? "مالکِ گاڑی کا حساب دیکھیں" : "View & pay truck owners"}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1.5 bg-emerald-600" />
+          <CardHeader className="pb-3 pt-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CardDescription className="text-xs font-bold uppercase tracking-wide text-emerald-800">
                   {t.dashboard.expectedCashTonight}
                 </CardDescription>
                 <CardTitle className="tabular-nums mt-2 text-2xl font-extrabold text-emerald-700">
@@ -309,7 +350,7 @@ export default async function MunshiDeskPage() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="space-y-0 border-t border-slate-100 bg-slate-50/50 py-3 text-xs">
+          <CardContent className="border-t border-slate-100 bg-slate-50/50 py-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-slate-600">
                 {t.dashboard.cashIn}:{" "}
@@ -333,164 +374,7 @@ export default async function MunshiDeskPage() {
         </Card>
       </div>
 
-      {/* Real-World TMS Dispatch Board: Cargo Pipeline + Active Trucks on Road */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="overflow-hidden">
-          <CardHeader className="border-b border-slate-100 pb-3">
-            <CardTitle className="text-sm font-bold text-slate-900">
-              {isUrdu ? "مال کی مراحل وار صورتحال" : "Shipment Pipeline"}
-            </CardTitle>
-            <CardDescription className="text-xs">
-              {isUrdu ? "کسی بھی مرحلے پر کلک کر کے بلٹیاں دیکھیں" : "Click any stage to filter the Bilty register"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-2.5 p-3.5">
-            <Link
-              href="/bilties?status=booked"
-              className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 transition-colors hover:border-slate-300 hover:bg-slate-100"
-            >
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                {t.status.booked}
-              </span>
-              <p className="tabular-nums mt-1 text-xl font-extrabold text-slate-900">
-                {bookedWaitingCount}
-              </p>
-            </Link>
-            <Link
-              href="/bilties?status=in_transit"
-              className="rounded-xl border border-sky-200 bg-sky-50/70 p-3 transition-colors hover:border-sky-300 hover:bg-sky-50"
-            >
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-sky-700">
-                <span className="status-dot-live h-1.5 w-1.5 rounded-full bg-sky-500" />
-                {t.status.inTransit}
-              </span>
-              <p className="tabular-nums mt-1 text-xl font-extrabold text-sky-800">
-                {inTransitCount}
-              </p>
-            </Link>
-            <Link
-              href="/bilties?status=delivered"
-              className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
-            >
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
-                {t.status.delivered}
-              </span>
-              <p className="tabular-nums mt-1 text-xl font-extrabold text-emerald-800">
-                {deliveredCount}
-              </p>
-            </Link>
-            <Link
-              href="/bilties?pay=due"
-              className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 transition-colors hover:border-amber-300 hover:bg-amber-50"
-            >
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
-                {isUrdu ? "بقایا کرایہ" : "Freight Due"}
-              </span>
-              <p className="tabular-nums mt-1 text-xl font-extrabold text-amber-800">
-                {unpaidCount}
-              </p>
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card className="overflow-hidden lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-slate-100 pb-3">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <span className="status-dot-live h-2 w-2 rounded-full bg-sky-500" />
-                {isUrdu ? "اس وقت سڑک پر موجود گاڑیاں" : "Active Trucks on the Road"}
-              </CardTitle>
-              <CardDescription className="text-xs">
-                {isUrdu
-                  ? "ڈلیوری کی صورتحال اور اسٹاپس کی تفصیل"
-                  : "Live dispatch manifest & stop-by-stop delivery progress"}
-              </CardDescription>
-            </div>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/trips">{t.nav.dispatchDelivery}</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="p-3.5">
-            {activeTrips.length === 0 ? (
-              <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-5 text-center sm:flex-row sm:text-left">
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">
-                    {isUrdu
-                      ? "اس وقت کوئی گاڑی راستے میں نہیں ہے"
-                      : "No trucks currently on the road"}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {bookedWaitingCount > 0
-                      ? isUrdu
-                        ? `${bookedWaitingCount} بلٹیاں اڈے پر روانگی کی منتظر ہیں`
-                        : `${bookedWaitingCount} bilties are booked at adda waiting for dispatch.`
-                      : isUrdu
-                        ? "نیا مال بک کر کے گاڑی روانہ کریں"
-                        : "Book a new bilty and dispatch a truck to track live stops here."}
-                  </p>
-                </div>
-                <Button asChild size="sm">
-                  <Link href="/trips/new">{t.dashboard.dispatchTruck}</Link>
-                </Button>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-3">
-                {activeTrips.map((tr) => {
-                  const stops = tripBookings.filter((tb) => tb.trip_id === tr.id);
-                  const done = stops.filter(
-                    (tb) => bookingById.get(tb.booking_id)?.delivery_status === "delivered"
-                  ).length;
-                  const pct = stops.length > 0 ? Math.round((done / stops.length) * 100) : 0;
-                  return (
-                    <Link
-                      key={tr.id}
-                      href={`/trips/${tr.id}`}
-                      className="group flex flex-col justify-between rounded-xl border border-slate-200/90 border-l-4 border-l-sky-500 bg-white p-3.5 shadow-sm transition-all hover:border-emerald-300 hover:shadow"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span dir="ltr" className="truck-plate group-hover:border-emerald-400">
-                            {tr.truck_number}
-                          </span>
-                          <span dir="ltr" className="font-mono text-[11px] font-semibold text-slate-500">
-                            {tr.trip_number}
-                          </span>
-                        </div>
-                        <div className="mt-2">
-                          <span className="route-pill text-[11px]">
-                            {tr.route_origin} → {tr.route_destination}
-                          </span>
-                        </div>
-                        <p className="mt-1.5 truncate text-xs text-slate-600">
-                          {tr.driver_name}
-                        </p>
-                      </div>
-                      <div className="mt-3 pt-2.5 border-t border-slate-100">
-                        <div className="mb-1 flex items-center justify-between text-[11px]">
-                          <span className="font-medium text-slate-500">
-                            {isUrdu ? "ڈلیوری" : "Stops"}
-                          </span>
-                          <span className="tabular-nums font-bold text-slate-800">
-                            {done}/{stops.length}
-                          </span>
-                        </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className="h-full rounded-full bg-emerald-600"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Main Working Grid: Recent Bilties + Top Party Balances */}
+      {/* Recent Bilties + Parties Owing Money (with 1-Tap WhatsApp) */}
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="overflow-hidden lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-slate-100 bg-white pb-4">
@@ -561,7 +445,9 @@ export default async function MunshiDeskPage() {
                           </td>
                           <td className="px-4 py-3.5 align-top">
                             {trip ? (
-                              <Tooltip content={isUrdu ? "گاڑی کا ٹرپ کھولیں" : `Open trip ${trip.trip_number}`}>
+                              <Tooltip
+                                content={isUrdu ? "گاڑی کا ٹرپ کھولیں" : `Open trip ${trip.trip_number}`}
+                              >
                                 <Link
                                   href={`/trips/${trip.id}`}
                                   dir="ltr"
@@ -617,28 +503,66 @@ export default async function MunshiDeskPage() {
               </div>
             ) : (
               <div className="space-y-2.5">
-                {customerDues.slice(0, 8).map(({ party, balanceDuePaisa }) => (
-                  <Link
-                    key={party.id}
-                    href={`/khata/${party.id}`}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-sm transition-all hover:border-emerald-300 hover:bg-emerald-50/30"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-900">{party.name}</p>
-                      {party.city && (
-                        <p className="mt-0.5 text-xs text-slate-500">{party.city}</p>
-                      )}
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <span className="tabular-nums block font-bold text-amber-700">
-                        {formatPkr(balanceDuePaisa)}
-                      </span>
-                      <span className="text-[11px] font-semibold text-emerald-700">
-                        {t.common.open} →
-                      </span>
-                    </div>
-                  </Link>
-                ))}
+                {customerDues.slice(0, 8).map(
+                  ({ party, totalBilledPaisa, totalReceivedPaisa, balanceDuePaisa }) => {
+                    const waUrl = buildWhatsAppUrl(
+                      buildKhataWhatsAppMessage({
+                        organizationName: ctx.organization.name,
+                        organizationPhone: ctx.organization.phone,
+                        partyName: party.name,
+                        asOfDate: today,
+                        totalBilledPaisa,
+                        totalReceivedPaisa,
+                        balanceDuePaisa,
+                      }),
+                      party.phone
+                    );
+                    return (
+                      <div
+                        key={party.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-sm transition-all hover:border-emerald-300 hover:bg-emerald-50/30"
+                      >
+                        <Link href={`/khata/${party.id}`} className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-slate-900 hover:text-emerald-800">
+                            {party.name}
+                          </p>
+                          <p className="tabular-nums mt-0.5 text-xs font-bold text-amber-700">
+                            {formatPkr(balanceDuePaisa)}
+                            {party.city ? (
+                              <span className="font-normal text-slate-500"> · {party.city}</span>
+                            ) : null}
+                          </p>
+                        </Link>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Tooltip
+                            content={
+                              isUrdu
+                                ? "واٹس ایپ پر بقایا یاد دہانی بھیجیں"
+                                : "Send WhatsApp balance reminder"
+                            }
+                          >
+                            <Button
+                              asChild
+                              size="icon"
+                              variant="outline"
+                              aria-label="WhatsApp reminder"
+                              className="h-8 w-8 border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                            >
+                              <a href={waUrl} target="_blank" rel="noopener noreferrer">
+                                <MessageCircle className="h-4 w-4" />
+                              </a>
+                            </Button>
+                          </Tooltip>
+                          <Tooltip content={isUrdu ? "مکمل کھاتہ کھولیں" : "Open party khata"}>
+                            <Button asChild size="sm" variant="outline" className="h-8 px-2.5 text-xs">
+                              <Link href={`/khata/${party.id}`}>{t.common.open}</Link>
+                            </Button>
+                          </Tooltip>
+                        </div>
+                      </div>
+                    );
+                  }
+                )}
               </div>
             )}
           </CardContent>

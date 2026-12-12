@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { PlusCircle, Printer, Search } from "lucide-react";
+import { MessageCircle, PlusCircle, Printer, Search } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireOrganizationContext } from "@/lib/org-context";
 import { formatDateKarachi, formatPkr } from "@/lib/format";
 import { computeBiltyBalance, getCommissionOnlyBookingIds } from "@/lib/ledger/engine";
+import { buildBiltyWhatsAppMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -260,6 +261,27 @@ export default async function BiltiesRegisterPage({
                     const payer = partyById.get(b.payer_party_id);
                     const trip = activeTripByBookingId.get(b.id);
                     const bal = computeBiltyBalance(b, allocations, commissionBookingIds);
+                    const waUrl = buildWhatsAppUrl(
+                      buildBiltyWhatsAppMessage({
+                        organizationName: ctx.organization.name,
+                        organizationPhone: ctx.organization.phone,
+                        biltyNumber: b.bilty_number,
+                        bookingDate: b.booking_date,
+                        senderName: sender?.name ?? "—",
+                        receiverName: receiver?.name ?? "—",
+                        origin: b.origin,
+                        destination: b.destination,
+                        packageCount: b.package_count,
+                        goodsDescription: b.goods_description,
+                        truckNumber: trip?.truck_number ?? null,
+                        driverName: trip?.driver_name ?? null,
+                        agreedFreightPaisa: bal.agreedFreightPaisa,
+                        balanceDuePaisa: bal.balanceDuePaisa,
+                        deliveryStatus: b.delivery_status,
+                        isCommissionOnly: bal.isCommissionOnly,
+                      }),
+                      b.sender_phone || sender?.phone || b.receiver_phone || receiver?.phone
+                    );
                     return (
                       <tr key={b.id} className="transition-colors hover:bg-slate-50/80">
                         <td className="px-4 py-3.5 align-top">
@@ -355,6 +377,25 @@ export default async function BiltiesRegisterPage({
                                 <Link href={`/bilties/${b.id}/print`}>
                                   <Printer className="h-4 w-4" />
                                 </Link>
+                              </Button>
+                            </Tooltip>
+                            <Tooltip
+                              content={
+                                isUrdu
+                                  ? "واٹس ایپ پر بلٹی تفصیل بھیجیں"
+                                  : "Send Bilty details on WhatsApp"
+                              }
+                            >
+                              <Button
+                                asChild
+                                size="icon"
+                                variant="ghost"
+                                aria-label="Share on WhatsApp"
+                                className="text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                              >
+                                <a href={waUrl} target="_blank" rel="noopener noreferrer">
+                                  <MessageCircle className="h-4 w-4" />
+                                </a>
                               </Button>
                             </Tooltip>
                           </div>

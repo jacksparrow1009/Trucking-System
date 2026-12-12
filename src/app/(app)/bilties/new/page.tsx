@@ -22,7 +22,12 @@ export default async function NewBiltyPage() {
         <h1 className="text-2xl font-bold tracking-tight">{ctx.t.bilties.newTitle}</h1>
         <p className="text-sm text-muted-foreground">{ctx.t.bilties.newDesc}</p>
       </div>
-      <NewBiltyForm initialParties={(parties ?? []) as Party[]} labels={ctx.labels} />
+      <NewBiltyForm
+        initialParties={(parties ?? []) as Party[]}
+        labels={ctx.labels}
+        organizationName={ctx.organization.name}
+        organizationPhone={ctx.organization.phone}
+      />
     </div>
   );
 }

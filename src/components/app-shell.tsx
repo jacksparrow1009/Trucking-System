@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
+  ChevronDown,
   ClipboardList,
   Home,
   Loader2,
@@ -103,59 +104,56 @@ export function AppShell({
   const effectivePath = pendingHref ?? pathname;
   const isNavigating = pendingHref !== null && pendingHref !== pathname;
 
-  const opsNav = [
+  const primaryNav = [
     {
       href: "/",
       label: t.nav.munshiDesk,
-      tip: isUrdu ? "آج کا خلاصہ، تلاش، اور فوری کارروائیاں" : "Daily overview, quick search, and live balances",
+      tip: isUrdu ? "آج کا خلاصہ، تلاش، اور فوری بٹن" : "Home screen with quick actions and today's cash",
       icon: Home,
     },
     {
       href: "/bilties",
       label: isUrdu ? t.nav.bilties : labels.bilties,
-      tip: isUrdu ? "تمام بک شدہ، راستے میں، اور ڈلیور بلٹیاں دیکھیں" : "Browse, filter, open, and print all bilties",
+      tip: isUrdu ? "تمام بک شدہ، راستے میں، اور ڈلیور بلٹیاں دیکھیں" : "Browse, filter, print & WhatsApp all bilties",
       icon: ClipboardList,
     },
     {
       href: "/trips",
       label: t.nav.dispatchDelivery,
-      tip: isUrdu ? "گاڑی روانگی، چالان، اخراجات، اور ڈلیوری تصدیق" : "Dispatch trucks, print challans, log expenses & confirm deliveries",
+      tip: isUrdu ? "گاڑی روانہ کریں اور ڈلیوری درج کریں" : "Send trucks, print challans & confirm deliveries",
       icon: Truck,
     },
-  ];
-
-  const accountsNav = [
     {
       href: "/khata",
       label: isUrdu ? t.nav.partyKhata : labels.partyKhata,
-      tip: isUrdu ? "پارٹی بقایا، مالکِ گاڑی حساب، اور ڈرائیور ایڈوانس" : "Customer receivables, truck owner dues & driver advances",
+      tip: isUrdu ? "لینا دینا: پارٹی کھاتہ اور مالکِ گاڑی حساب" : "Money to collect (parties) & owed to truck owners",
       icon: BookOpen,
-    },
-    {
-      href: "/payments",
-      label: t.nav.payments,
-      tip: isUrdu ? "وصولیاں، ادائیگیاں، بلٹی ایلوکیشن، اور رسید پرنٹ" : "Record receipts/payouts, allocate to bilties & print rasids",
-      icon: Banknote,
     },
     {
       href: "/cashbook",
       label: isUrdu ? t.nav.cashbook : labels.cashbook,
-      tip: isUrdu ? "روزانہ کیش دراز اور رات کی کلوزنگ" : "Daily cash drawer inflows, outflows & nightly closing",
+      tip: isUrdu ? "آج گلے میں کیش اور رات کی کلوزنگ" : "Today's cash drawer inflows, outflows & closing",
       icon: Wallet,
     },
   ];
 
-  const directoryNav = [
+  const moreNav = [
+    {
+      href: "/payments",
+      label: t.nav.payments,
+      tip: isUrdu ? "پیسے آئے اور دیے کی مکمل فہرست اور رسیدیں" : "All Cash In / Cash Out entries and receipts",
+      icon: Banknote,
+    },
     {
       href: "/trucks",
       label: t.nav.trucks,
-      tip: isUrdu ? "اپنی، کرایہ کی، اور کمیشن گاڑیوں کا ریکارڈ" : "Manage owned, hired & commission trucks and default drivers",
+      tip: isUrdu ? "گاڑیوں اور ڈرائیورز کی فہرست" : "Manage saved trucks and default drivers",
       icon: CarFront,
     },
     {
       href: "/parties",
       label: t.nav.parties,
-      tip: isUrdu ? "بھیجنے والے، وصول کنندہ، اور مالکِ گاڑی کی فہرست" : "Manage shippers, receivers, truck owners & drivers",
+      tip: isUrdu ? "پارٹیوں اور مالکِ گاڑی کی فہرست" : "Manage customers, truck owners & drivers",
       icon: Users,
     },
     ...(role === "owner"
@@ -163,7 +161,7 @@ export function AppShell({
           {
             href: "/audit",
             label: t.nav.auditLog,
-            tip: isUrdu ? "ہر بلٹی، ادائیگی اور ریورسل کی مکمل ہسٹری" : "Owner-only timeline of all bookings, payments & reversals",
+            tip: isUrdu ? "ہر بلٹی اور ادائیگی کا مکمل ریکارڈ" : "Owner history of all bookings, payments & reversals",
             icon: ShieldCheck,
           },
         ]
@@ -171,16 +169,19 @@ export function AppShell({
     {
       href: "/settings",
       label: t.nav.orgAndStaff,
-      tip: isUrdu ? "تنظیم کی تفصیل، عملہ، اور پرنٹ لیبلز" : "Organization profile, staff invites, print labels & CSV export",
+      tip: isUrdu ? "تنظیم کی تفصیل، عملہ، اور پرنٹ لیبلز" : "Organization settings, staff & CSV export",
       icon: Settings,
     },
   ];
 
-  const navGroups = [
-    { title: isUrdu ? "آپریشنز" : "Operations", items: opsNav },
-    { title: isUrdu ? "کھاتہ اور حساب" : "Accounts & Khata", items: accountsNav },
-    { title: isUrdu ? "گاڑیاں اور انتظام" : "Fleet & Admin", items: directoryNav },
-  ];
+  const isMoreRouteActive = moreNav.some((item) => effectivePath.startsWith(item.href));
+  const [moreOpen, setMoreOpen] = useState(isMoreRouteActive);
+
+  useEffect(() => {
+    if (isMoreRouteActive) {
+      setMoreOpen(true);
+    }
+  }, [isMoreRouteActive]);
 
   function resolvePendingPageName(href: string | null): string {
     if (!href) return isUrdu ? "صفحہ" : "Page";
@@ -201,7 +202,7 @@ export function AppShell({
     }
     if (href.startsWith("/khata/")) return isUrdu ? "پارٹی اسٹیٹمنٹ" : "Party Statement";
 
-    const allNav = [...opsNav, ...accountsNav, ...directoryNav];
+    const allNav = [...primaryNav, ...moreNav];
     const matched = allNav.find((item) => item.href !== "/" && href.startsWith(item.href));
     return matched?.label ?? (isUrdu ? "صفحہ" : "Page");
   }
@@ -313,52 +314,103 @@ export function AppShell({
           </Tooltip>
         </div>
 
-        <nav className="flex-1 space-y-3.5 overflow-y-auto px-3 py-1">
-          {navGroups.map((group) => (
-            <div key={group.title} className="space-y-0.5">
-              <p className="px-2.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                {group.title}
-              </p>
-              {group.items.map((item) => {
-                const active =
-                  item.href === "/"
-                    ? effectivePath === "/"
-                    : effectivePath.startsWith(item.href);
-                const loadingThis =
-                  isNavigating &&
-                  (item.href === "/"
-                    ? pendingHref === "/"
-                    : pendingHref?.startsWith(item.href));
-                const Icon = item.icon;
-                return (
-                  <Tooltip key={item.href} content={item.tip} side="right" className="w-full">
-                    <Link
-                      href={item.href}
-                      prefetch={true}
-                      className={cn(
-                        "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                        active
-                          ? "bg-emerald-50 font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200/80"
-                          : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
-                      )}
-                    >
-                      {loadingThis ? (
-                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-700" />
-                      ) : (
-                        <Icon
-                          className={cn(
-                            "h-4 w-4 shrink-0",
-                            active ? "text-emerald-700" : "text-slate-400"
-                          )}
-                        />
-                      )}
-                      <span className="truncate">{item.label}</span>
-                    </Link>
-                  </Tooltip>
-                );
-              })}
-            </div>
-          ))}
+        <nav className="flex-1 space-y-3 overflow-y-auto px-3 py-1">
+          {/* 5 Simple Daily Buttons */}
+          <div className="space-y-1">
+            {primaryNav.map((item) => {
+              const active =
+                item.href === "/"
+                  ? effectivePath === "/"
+                  : effectivePath.startsWith(item.href);
+              const loadingThis =
+                isNavigating &&
+                (item.href === "/"
+                  ? pendingHref === "/"
+                  : pendingHref?.startsWith(item.href));
+              const Icon = item.icon;
+              return (
+                <Tooltip key={item.href} content={item.tip} side="right" className="w-full">
+                  <Link
+                    href={item.href}
+                    prefetch={true}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] font-medium transition-colors",
+                      active
+                        ? "bg-emerald-50 font-bold text-emerald-800 ring-1 ring-inset ring-emerald-200/80"
+                        : "text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
+                    )}
+                  >
+                    {loadingThis ? (
+                      <Loader2 className="h-5 w-5 shrink-0 animate-spin text-emerald-700" />
+                    ) : (
+                      <Icon
+                        className={cn(
+                          "h-5 w-5 shrink-0",
+                          active ? "text-emerald-700" : "text-slate-400"
+                        )}
+                      />
+                    )}
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                </Tooltip>
+              );
+            })}
+          </div>
+
+          {/* Collapsible More & Settings Group */}
+          <div className="border-t border-slate-100 pt-2.5">
+            <button
+              type="button"
+              onClick={() => setMoreOpen((v) => !v)}
+              aria-expanded={moreOpen}
+              className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-500 transition-colors hover:bg-slate-100/70 hover:text-slate-800"
+            >
+              <span>{isUrdu ? "مزید اور سیٹنگز" : "More & Settings"}</span>
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 transition-transform duration-150",
+                  moreOpen && "rotate-180"
+                )}
+              />
+            </button>
+
+            {moreOpen && (
+              <div className="mt-1 space-y-0.5">
+                {moreNav.map((item) => {
+                  const active = effectivePath.startsWith(item.href);
+                  const loadingThis =
+                    isNavigating && Boolean(pendingHref?.startsWith(item.href));
+                  const Icon = item.icon;
+                  return (
+                    <Tooltip key={item.href} content={item.tip} side="right" className="w-full">
+                      <Link
+                        href={item.href}
+                        prefetch={true}
+                        className={cn(
+                          "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                          active
+                            ? "bg-emerald-50 font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200/80"
+                            : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+                        )}
+                      >
+                        {loadingThis ? (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-700" />
+                        ) : (
+                          <Icon
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              active ? "text-emerald-700" : "text-slate-400"
+                            )}
+                          />
+                        )}
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </nav>
 
         <div className="border-t border-slate-100 bg-slate-50/60 p-3">

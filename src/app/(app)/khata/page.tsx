@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { Banknote } from "lucide-react";
+import { Banknote, MessageCircle } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireOrganizationContext } from "@/lib/org-context";
-import { formatPkr } from "@/lib/format";
+import { formatPkr, todayKarachiDate } from "@/lib/format";
 import {
   computeOwnedTripSettlement,
   computePartyKhata,
   computeTruckOwnerDues,
 } from "@/lib/ledger/engine";
+import { buildKhataWhatsAppMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tooltip } from "@/components/ui/tooltip";
 import type {
   Booking,
   Party,
@@ -196,48 +198,92 @@ export default async function PartyKhataOverviewPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {customerRows.map(({ party, khata }) => (
-                    <tr key={party.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/khata/${party.id}`}
-                          className="font-semibold text-primary hover:underline"
-                        >
-                          {party.name}
-                        </Link>
-                        {party.city && (
-                          <div className="text-xs text-muted-foreground">{party.city}</div>
-                        )}
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-end">
-                        {formatPkr(khata.totalBilledPaisa)}
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-end text-emerald-700">
-                        {formatPkr(khata.totalReceivedPaisa)}
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-end text-muted-foreground">
-                        {formatPkr(khata.unallocatedOnAccountPaisa)}
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-end font-bold">
-                        <span
-                          className={
-                            khata.balanceDuePaisa > 0
-                              ? "text-amber-700"
-                              : khata.balanceDuePaisa < 0
-                                ? "text-emerald-700"
-                                : "text-foreground"
-                          }
-                        >
-                          {formatPkr(khata.balanceDuePaisa)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-end">
-                        <Button asChild size="sm" variant="outline">
-                          <Link href={`/khata/${party.id}`}>{t.common.viewStatement}</Link>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                  {customerRows.map(({ party, khata }) => {
+                    const waUrl = buildWhatsAppUrl(
+                      buildKhataWhatsAppMessage({
+                        organizationName: ctx.organization.name,
+                        organizationPhone: ctx.organization.phone,
+                        partyName: party.name,
+                        asOfDate: todayKarachiDate(),
+                        totalBilledPaisa: khata.totalBilledPaisa,
+                        totalReceivedPaisa: khata.totalReceivedPaisa,
+                        balanceDuePaisa: khata.balanceDuePaisa,
+                      }),
+                      party.phone
+                    );
+                    return (
+                      <tr key={party.id} className="hover:bg-muted/30">
+                        <td className="px-4 py-3">
+                          <Link
+                            href={`/khata/${party.id}`}
+                            className="font-semibold text-primary hover:underline"
+                          >
+                            {party.name}
+                          </Link>
+                          {party.city && (
+                            <div className="text-xs text-muted-foreground">{party.city}</div>
+                          )}
+                        </td>
+                        <td className="tabular-nums px-4 py-3 text-end">
+                          {formatPkr(khata.totalBilledPaisa)}
+                        </td>
+                        <td className="tabular-nums px-4 py-3 text-end text-emerald-700">
+                          {formatPkr(khata.totalReceivedPaisa)}
+                        </td>
+                        <td className="tabular-nums px-4 py-3 text-end text-muted-foreground">
+                          {formatPkr(khata.unallocatedOnAccountPaisa)}
+                        </td>
+                        <td className="tabular-nums px-4 py-3 text-end font-bold">
+                          <span
+                            className={
+                              khata.balanceDuePaisa > 0
+                                ? "text-amber-700"
+                                : khata.balanceDuePaisa < 0
+                                  ? "text-emerald-700"
+                                  : "text-foreground"
+                            }
+                          >
+                            {formatPkr(khata.balanceDuePaisa)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-end">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Tooltip
+                              content={
+                                ctx.locale === "ur"
+                                  ? "واٹس ایپ پر کھاتہ بقایا بھیجیں"
+                                  : "Send Khata reminder on WhatsApp"
+                              }
+                            >
+                              <Button
+                                asChild
+                                size="icon"
+                                variant="outline"
+                                aria-label="WhatsApp Khata reminder"
+                                className="h-8 w-8 border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                              >
+                                <a href={waUrl} target="_blank" rel="noopener noreferrer">
+                                  <MessageCircle className="h-4 w-4" />
+                                </a>
+                              </Button>
+                            </Tooltip>
+                            {khata.balanceDuePaisa > 0 && (
+                              <Button asChild size="sm">
+                                <Link
+                                  href={`/payments/new?purpose=customer_freight&party_id=${party.id}`}
+                                >
+                                  {ctx.locale === "ur" ? "وصولی" : "Collect"}
+                                </Link>
+                              </Button>
+                            )}
+                            <Button asChild size="sm" variant="outline">
+                              <Link href={`/khata/${party.id}`}>{t.common.viewStatement}</Link>
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
