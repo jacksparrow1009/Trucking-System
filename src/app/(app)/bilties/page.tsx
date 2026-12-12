@@ -16,13 +16,14 @@ export const dynamic = "force-dynamic";
 export default async function BiltiesRegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; date?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; date?: string; status?: string; pay?: string }>;
 }) {
   const ctx = await requireOrganizationContext();
   const params = await searchParams;
   const query = (params.q ?? "").trim().toLowerCase();
   const filterDate = (params.date ?? "").trim();
   const filterStatus = (params.status ?? "").trim();
+  const filterPay = (params.pay ?? "").trim();
 
   const supabase = await createServerSupabaseClient();
   const orgId = ctx.organization.id;
@@ -58,9 +59,27 @@ export default async function BiltiesRegisterPage({
   );
   const commissionBookingIds = getCommissionOnlyBookingIds(trips, tripBookings);
 
+  const balanceByBookingId = new Map(
+    bookings.map((b) => [b.id, computeBiltyBalance(b, allocations, commissionBookingIds)])
+  );
+
+  const bookedCount = bookings.filter((b) => b.delivery_status === "booked").length;
+  const transitCount = bookings.filter((b) => b.delivery_status === "in_transit").length;
+  const deliveredCount = bookings.filter((b) => b.delivery_status === "delivered").length;
+  const freightDueCount = bookings.filter((b) => {
+    if (b.delivery_status === "cancelled") return false;
+    const bal = balanceByBookingId.get(b.id);
+    return bal ? !bal.isCommissionOnly && bal.balanceDuePaisa > 0 : false;
+  }).length;
+
   const filtered = bookings.filter((b) => {
     if (filterDate && b.booking_date !== filterDate) return false;
     if (filterStatus && b.delivery_status !== filterStatus) return false;
+    if (filterPay === "due") {
+      if (b.delivery_status === "cancelled") return false;
+      const bal = balanceByBookingId.get(b.id);
+      if (!bal || bal.isCommissionOnly || bal.balanceDuePaisa <= 0) return false;
+    }
     if (!query) return true;
 
     const senderName = partyById.get(b.sender_party_id)?.name.toLowerCase() ?? "";
@@ -81,7 +100,53 @@ export default async function BiltiesRegisterPage({
     );
   });
 
+  const filteredFreightPaisa = filtered.reduce((sum, b) => sum + b.agreed_freight_paisa, 0);
+  const filteredDuePaisa = filtered.reduce((sum, b) => {
+    if (b.delivery_status === "cancelled") return sum;
+    const bal = balanceByBookingId.get(b.id);
+    return sum + (bal && !bal.isCommissionOnly ? Math.max(0, bal.balanceDuePaisa) : 0);
+  }, 0);
+
   const { t, locale } = ctx;
+  const isUrdu = locale === "ur";
+
+  const presetViews = [
+    {
+      id: "all",
+      href: "/bilties",
+      label: isUrdu ? "تمام بلٹیاں" : "All Bilties",
+      count: bookings.length,
+      active: !filterStatus && !filterPay,
+    },
+    {
+      id: "booked",
+      href: "/bilties?status=booked",
+      label: t.status.booked,
+      count: bookedCount,
+      active: filterStatus === "booked",
+    },
+    {
+      id: "in_transit",
+      href: "/bilties?status=in_transit",
+      label: t.status.inTransit,
+      count: transitCount,
+      active: filterStatus === "in_transit",
+    },
+    {
+      id: "delivered",
+      href: "/bilties?status=delivered",
+      label: t.status.delivered,
+      count: deliveredCount,
+      active: filterStatus === "delivered",
+    },
+    {
+      id: "due",
+      href: "/bilties?pay=due",
+      label: isUrdu ? "بقایا کرایہ" : "Freight Due",
+      count: freightDueCount,
+      active: filterPay === "due",
+    },
+  ];
 
   return (
     <div className="space-y-5">
@@ -96,6 +161,46 @@ export default async function BiltiesRegisterPage({
             {t.nav.newBilty}
           </Link>
         </Button>
+      </div>
+
+      {/* Real-world TMS Preset Filter Tabs + Summary Metrics */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap gap-1.5">
+          {presetViews.map((tab) => (
+            <Link
+              key={tab.id}
+              href={tab.href}
+              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                tab.active
+                  ? "border-emerald-600 bg-emerald-50 text-emerald-800 shadow-sm"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`tabular-nums rounded-full px-1.5 py-0.5 text-[11px] ${
+                  tab.active ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700"
+                }`}
+              >
+                {tab.count}
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          <span>
+            {isUrdu ? "مجموعی کرایہ" : "Total Freight"}:{" "}
+            <strong className="tabular-nums text-slate-900">
+              {formatPkr(filteredFreightPaisa)}
+            </strong>
+          </span>
+          <span className="text-slate-300">|</span>
+          <span>
+            {isUrdu ? "واجب الوصول" : "Total Due"}:{" "}
+            <strong className="tabular-nums text-amber-700">{formatPkr(filteredDuePaisa)}</strong>
+          </span>
+        </div>
       </div>
 
       {/* Search & Filter Bar */}

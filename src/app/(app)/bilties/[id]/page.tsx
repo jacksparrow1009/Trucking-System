@@ -20,6 +20,7 @@ import { ConfirmDeliveryPanel } from "@/components/confirm-delivery-panel";
 import { DeliveryPhotoViewer } from "@/components/delivery-photo-viewer";
 import { CancelBiltyDialog } from "@/components/bilty-cancel-dialog";
 import { WhatsAppShareButton } from "@/components/whatsapp-share-button";
+import { ShipmentLifecycleStepper } from "@/components/tms-visuals";
 import { buildBiltyWhatsAppMessage } from "@/lib/whatsapp";
 import type {
   Booking,
@@ -156,12 +157,17 @@ export default async function BiltyDetailPage({
             <ArrowLeft className="h-3.5 w-3.5" /> Back to {ctx.labels.bilties}
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">{booking.bilty_number}</h1>
-            <DeliveryStatusBadge status={booking.delivery_status} />
-            <PaymentStatusBadge status={balance.paymentStatus} />
+            <h1 className="font-mono text-2xl font-bold tracking-tight text-slate-900">
+              {booking.bilty_number}
+            </h1>
+            <DeliveryStatusBadge status={booking.delivery_status} locale={ctx.locale} />
+            <PaymentStatusBadge status={balance.paymentStatus} locale={ctx.locale} />
           </div>
-          <p className="text-sm text-muted-foreground">
-            Booked {formatDateKarachi(booking.booking_date)} · {booking.origin} → {booking.destination}
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>Booked {formatDateKarachi(booking.booking_date)}</span>
+            <span className="route-pill">
+              {booking.origin} → {booking.destination}
+            </span>
           </p>
         </div>
 
@@ -201,10 +207,24 @@ export default async function BiltyDetailPage({
         </div>
       </div>
 
+      {/* Shipment Lifecycle Timeline (Rose Rocket / Samsara pattern) */}
+      <ShipmentLifecycleStepper
+        deliveryStatus={booking.delivery_status}
+        bookingDate={booking.booking_date}
+        origin={booking.origin}
+        destination={booking.destination}
+        tripNumber={activeTrip?.trip_number}
+        tripId={activeTrip?.id}
+        truckNumber={activeTrip?.truck_number}
+        deliveredAt={delivery?.delivered_at}
+        locale={ctx.locale}
+      />
+
       {/* Key Summary */}
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-amber-500" />
+          <CardHeader className="pb-2 pt-5">
             <CardDescription>{ctx.labels.freightLabel}</CardDescription>
             <CardTitle className="tabular-nums text-2xl">
               {formatPkr(booking.agreed_freight_paisa)}
@@ -222,12 +242,13 @@ export default async function BiltyDetailPage({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-sky-500" />
+          <CardHeader className="pb-2 pt-5">
             <CardDescription>{ctx.labels.gaariNumber} &amp; Trip</CardDescription>
             <CardTitle className="text-xl">
               {activeTrip ? (
-                <Link href={`/trips/${activeTrip.id}`} className="font-mono text-primary hover:underline">
+                <Link href={`/trips/${activeTrip.id}`} className="truck-plate text-sm hover:border-emerald-400">
                   {activeTrip.truck_number}
                 </Link>
               ) : (
@@ -239,8 +260,8 @@ export default async function BiltyDetailPage({
             {activeTrip ? (
               <>
                 <div className="flex items-center gap-2">
-                  <span>{activeTrip.trip_number}</span>
-                  <ArrangementBadge arrangement={activeTrip.arrangement} />
+                  <span className="font-mono font-semibold text-slate-700">{activeTrip.trip_number}</span>
+                  <ArrangementBadge arrangement={activeTrip.arrangement} locale={ctx.locale} />
                 </div>
                 <p>
                   Driver: {activeTrip.driver_name}
@@ -253,8 +274,9 @@ export default async function BiltyDetailPage({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
+        <Card className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-emerald-600" />
+          <CardHeader className="pb-2 pt-5">
             <CardDescription>{ctx.labels.payerLabel}</CardDescription>
             <CardTitle className="text-lg">
               <Link href={`/khata/${booking.payer_party_id}`} className="text-primary hover:underline">

@@ -21,6 +21,7 @@ import { ConfirmDeliveryPanel } from "@/components/confirm-delivery-panel";
 import { DeliveryPhotoViewer } from "@/components/delivery-photo-viewer";
 import { TripExpenseForm } from "@/components/trip-expense-form";
 import { RemoveTripBookingButton } from "@/components/remove-trip-booking-button";
+import { TripRouteTimeline } from "@/components/tms-visuals";
 import type {
   Booking,
   DeliveryConfirmation,
@@ -140,6 +141,20 @@ export default async function TripDetailPage({
     ? partyById.get(trip.commission_payer_party_id)
     : null;
 
+  const routeStopSummaries = tripBookings
+    .map((tb) => {
+      const booking = bookingById.get(tb.booking_id);
+      if (!booking) return null;
+      return {
+        bookingId: booking.id,
+        biltyNumber: booking.bilty_number,
+        stopOrder: tb.stop_order,
+        stopCity: tb.stop_city,
+        delivered: booking.delivery_status === "delivered",
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -151,15 +166,17 @@ export default async function TripDetailPage({
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Dispatch &amp; Trips
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">
-              {trip.trip_number} · <span className="font-mono">{trip.truck_number}</span>
+            <h1 className="font-mono text-2xl font-bold tracking-tight text-slate-900">
+              {trip.trip_number}
             </h1>
-            <ArrangementBadge arrangement={trip.arrangement} />
-            <TripStatusBadge status={trip.status} />
+            <span dir="ltr" className="truck-plate text-sm">
+              {trip.truck_number}
+            </span>
+            <ArrangementBadge arrangement={trip.arrangement} locale={ctx.locale} />
+            <TripStatusBadge status={trip.status} locale={ctx.locale} />
           </div>
-          <p className="text-sm text-muted-foreground">
-            {formatDateKarachi(trip.trip_date)} · {trip.route_origin} → {trip.route_destination} ·
-            Driver: {trip.driver_name}
+          <p className="mt-1 text-sm text-muted-foreground">
+            {formatDateKarachi(trip.trip_date)} · Driver: {trip.driver_name}
             {trip.driver_phone ? ` (${trip.driver_phone})` : ""}
           </p>
         </div>
@@ -211,6 +228,14 @@ export default async function TripDetailPage({
           )}
         </div>
       </div>
+
+      {/* Visual Multi-Stop Route Progress Timeline */}
+      <TripRouteTimeline
+        origin={trip.route_origin}
+        destination={trip.route_destination}
+        stops={routeStopSummaries}
+        locale={ctx.locale}
+      />
 
       {/* Arrangement-Specific Financial Summary */}
       {trip.arrangement === "hired" && (
@@ -391,21 +416,29 @@ export default async function TripDetailPage({
             const bal = computeBiltyBalance(booking, allocations, commissionIds);
 
             return (
-              <div key={tb.id} className="space-y-3 rounded-lg border p-4">
+              <div
+                key={tb.id}
+                id={`stop-${booking.id}`}
+                className={`space-y-3 rounded-xl border border-l-4 bg-white p-4 shadow-sm ${
+                  booking.delivery_status === "delivered"
+                    ? "border-l-emerald-500"
+                    : "border-l-sky-500"
+                }`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-secondary px-2 py-0.5 text-xs font-bold">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
                         Stop {tb.stop_order}: {tb.stop_city}
                       </span>
                       <Link
                         href={`/bilties/${booking.id}`}
-                        className="text-base font-bold text-primary hover:underline"
+                        className="font-mono text-base font-bold text-emerald-700 hover:underline"
                       >
                         {booking.bilty_number}
                       </Link>
-                      <DeliveryStatusBadge status={booking.delivery_status} />
-                      <PaymentStatusBadge status={bal.paymentStatus} />
+                      <DeliveryStatusBadge status={booking.delivery_status} locale={ctx.locale} />
+                      <PaymentStatusBadge status={bal.paymentStatus} locale={ctx.locale} />
                     </div>
                     <p className="mt-1 text-sm">
                       {booking.origin} → {booking.destination} · {booking.package_count} pkg (

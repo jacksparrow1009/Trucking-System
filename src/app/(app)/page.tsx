@@ -129,6 +129,17 @@ export default async function MunshiDeskPage() {
 
   const inTransitCount = bookings.filter((b) => b.delivery_status === "in_transit").length;
   const bookedWaitingCount = bookings.filter((b) => b.delivery_status === "booked").length;
+  const deliveredCount = bookings.filter((b) => b.delivery_status === "delivered").length;
+
+  let unpaidCount = 0;
+  for (const b of bookings) {
+    if (b.delivery_status === "cancelled") continue;
+    const bal = computeBiltyBalance(b, allocations, commissionBookingIds);
+    if (!bal.isCommissionOnly && bal.balanceDuePaisa > 0) unpaidCount += 1;
+  }
+
+  const bookingById = new Map(bookings.map((b) => [b.id, b]));
+  const activeTrips = trips.filter((tr) => tr.status === "dispatched").slice(0, 3);
   const recentBookings = bookings.slice(0, 8);
   const { t, locale } = ctx;
   const isUrdu = locale === "ur";
@@ -318,6 +329,163 @@ export default async function MunshiDeskPage() {
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Real-World TMS Dispatch Board: Cargo Pipeline + Active Trucks on Road */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-slate-100 pb-3">
+            <CardTitle className="text-sm font-bold text-slate-900">
+              {isUrdu ? "مال کی مراحل وار صورتحال" : "Shipment Pipeline"}
+            </CardTitle>
+            <CardDescription className="text-xs">
+              {isUrdu ? "کسی بھی مرحلے پر کلک کر کے بلٹیاں دیکھیں" : "Click any stage to filter the Bilty register"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-2.5 p-3.5">
+            <Link
+              href="/bilties?status=booked"
+              className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 transition-colors hover:border-slate-300 hover:bg-slate-100"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                {t.status.booked}
+              </span>
+              <p className="tabular-nums mt-1 text-xl font-extrabold text-slate-900">
+                {bookedWaitingCount}
+              </p>
+            </Link>
+            <Link
+              href="/bilties?status=in_transit"
+              className="rounded-xl border border-sky-200 bg-sky-50/70 p-3 transition-colors hover:border-sky-300 hover:bg-sky-50"
+            >
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-sky-700">
+                <span className="status-dot-live h-1.5 w-1.5 rounded-full bg-sky-500" />
+                {t.status.inTransit}
+              </span>
+              <p className="tabular-nums mt-1 text-xl font-extrabold text-sky-800">
+                {inTransitCount}
+              </p>
+            </Link>
+            <Link
+              href="/bilties?status=delivered"
+              className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                {t.status.delivered}
+              </span>
+              <p className="tabular-nums mt-1 text-xl font-extrabold text-emerald-800">
+                {deliveredCount}
+              </p>
+            </Link>
+            <Link
+              href="/bilties?pay=due"
+              className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 transition-colors hover:border-amber-300 hover:bg-amber-50"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+                {isUrdu ? "بقایا کرایہ" : "Freight Due"}
+              </span>
+              <p className="tabular-nums mt-1 text-xl font-extrabold text-amber-800">
+                {unpaidCount}
+              </p>
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card className="overflow-hidden lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-slate-100 pb-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <span className="status-dot-live h-2 w-2 rounded-full bg-sky-500" />
+                {isUrdu ? "اس وقت سڑک پر موجود گاڑیاں" : "Active Trucks on the Road"}
+              </CardTitle>
+              <CardDescription className="text-xs">
+                {isUrdu
+                  ? "ڈلیوری کی صورتحال اور اسٹاپس کی تفصیل"
+                  : "Live dispatch manifest & stop-by-stop delivery progress"}
+              </CardDescription>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/trips">{t.nav.dispatchDelivery}</Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="p-3.5">
+            {activeTrips.length === 0 ? (
+              <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-5 text-center sm:flex-row sm:text-left">
+                <div>
+                  <p className="text-sm font-semibold text-slate-800">
+                    {isUrdu
+                      ? "اس وقت کوئی گاڑی راستے میں نہیں ہے"
+                      : "No trucks currently on the road"}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {bookedWaitingCount > 0
+                      ? isUrdu
+                        ? `${bookedWaitingCount} بلٹیاں اڈے پر روانگی کی منتظر ہیں`
+                        : `${bookedWaitingCount} bilties are booked at adda waiting for dispatch.`
+                      : isUrdu
+                        ? "نیا مال بک کر کے گاڑی روانہ کریں"
+                        : "Book a new bilty and dispatch a truck to track live stops here."}
+                  </p>
+                </div>
+                <Button asChild size="sm">
+                  <Link href="/trips/new">{t.dashboard.dispatchTruck}</Link>
+                </Button>
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3">
+                {activeTrips.map((tr) => {
+                  const stops = tripBookings.filter((tb) => tb.trip_id === tr.id);
+                  const done = stops.filter(
+                    (tb) => bookingById.get(tb.booking_id)?.delivery_status === "delivered"
+                  ).length;
+                  const pct = stops.length > 0 ? Math.round((done / stops.length) * 100) : 0;
+                  return (
+                    <Link
+                      key={tr.id}
+                      href={`/trips/${tr.id}`}
+                      className="group flex flex-col justify-between rounded-xl border border-slate-200/90 border-l-4 border-l-sky-500 bg-white p-3.5 shadow-sm transition-all hover:border-emerald-300 hover:shadow"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span dir="ltr" className="truck-plate group-hover:border-emerald-400">
+                            {tr.truck_number}
+                          </span>
+                          <span dir="ltr" className="font-mono text-[11px] font-semibold text-slate-500">
+                            {tr.trip_number}
+                          </span>
+                        </div>
+                        <div className="mt-2">
+                          <span className="route-pill text-[11px]">
+                            {tr.route_origin} → {tr.route_destination}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 truncate text-xs text-slate-600">
+                          {tr.driver_name}
+                        </p>
+                      </div>
+                      <div className="mt-3 pt-2.5 border-t border-slate-100">
+                        <div className="mb-1 flex items-center justify-between text-[11px]">
+                          <span className="font-medium text-slate-500">
+                            {isUrdu ? "ڈلیوری" : "Stops"}
+                          </span>
+                          <span className="tabular-nums font-bold text-slate-800">
+                            {done}/{stops.length}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className="h-full rounded-full bg-emerald-600"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
