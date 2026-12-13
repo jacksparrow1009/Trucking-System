@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, Loader2, Pencil, UserPlus } from "lucide-react";
+import { BookOpen, Loader2, Pencil, Search, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,14 +13,76 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FieldError, fieldErrorClass } from "@/components/ui/field-error";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useI18n } from "@/components/i18n-provider";
+import { shouldQueryDatabaseForText, useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import type { Party, PartyType } from "@/lib/types";
 
 export function PartiesManager({ initialParties }: { initialParties: Party[] }) {
   const router = useRouter();
   const { isUrdu, f } = useI18n();
   const [parties, setParties] = useState<Party[]>(initialParties);
+  const [serverMatches, setServerMatches] = useState<Party[] | null>(null);
+  const [isSearchingDb, setIsSearchingDb] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 500);
   const [filterType, setFilterType] = useState<string>("");
+  const hasMountedRef = useRef(false);
+  const hasQueriedDbRef = useRef(false);
+  const lastFetchedKeyRef = useRef<string>("");
+
+  useEffect(() => {
+    const trimmed = debouncedSearch.trim();
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      setIsSearchingDb(false);
+      return;
+    }
+
+    if (!filterType && !shouldQueryDatabaseForText(trimmed, hasQueriedDbRef.current)) {
+      setIsSearchingDb(false);
+      return;
+    }
+
+    const params = new URLSearchParams();
+    if (trimmed) params.set("q", trimmed);
+    if (filterType) params.set("type", filterType);
+
+    const queryKey = params.toString();
+    if (queryKey === lastFetchedKeyRef.current) {
+      setIsSearchingDb(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsSearchingDb(true);
+
+    (async () => {
+      try {
+        const res = await fetch(`/api/parties?${queryKey}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { parties?: Party[] };
+        if (Array.isArray(data.parties)) {
+          lastFetchedKeyRef.current = queryKey;
+          hasQueriedDbRef.current = true;
+          setServerMatches(data.parties);
+        }
+      } catch (err) {
+        if ((err as Error)?.name !== "AbortError") {
+          // Keep instant local matches
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsSearchingDb(false);
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+      setIsSearchingDb(false);
+    };
+  }, [debouncedSearch, filterType]);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -112,16 +174,28 @@ export function PartiesManager({ initialParties }: { initialParties: Party[] }) 
     both: f.quickParty.typeBoth,
   };
 
-  const filtered = parties.filter((p) => {
-    if (filterType && p.party_type !== filterType) return false;
+  const filtered = useMemo(() => {
+    const map = new Map<string, Party>();
+    if (serverMatches) {
+      for (const p of serverMatches) map.set(p.id, p);
+    }
+    for (const p of parties) {
+      if (!map.has(p.id)) map.set(p.id, p);
+    }
     const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      p.name.toLowerCase().includes(q) ||
-      (p.city ?? "").toLowerCase().includes(q) ||
-      (p.phone ?? "").toLowerCase().includes(q)
-    );
-  });
+    return Array.from(map.values())
+      .filter((p) => {
+        if (filterType && p.party_type !== filterType) return false;
+        if (!q) return true;
+        return (
+          p.name.toLowerCase().includes(q) ||
+          (p.city ?? "").toLowerCase().includes(q) ||
+          (p.phone ?? "").toLowerCase().includes(q) ||
+          (p.address ?? "").toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [parties, serverMatches, search, filterType]);
 
   return (
     <div className="space-y-6">
@@ -222,12 +296,29 @@ export function PartiesManager({ initialParties }: { initialParties: Party[] }) 
             </CardTitle>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Input
-              placeholder={f.directoriesForm.searchParties}
-              className="sm:w-56"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <div className="relative sm:w-64">
+              {isSearchingDb ? (
+                <Loader2 className="pointer-events-none absolute start-3 top-3 h-4 w-4 animate-spin text-emerald-600" />
+              ) : (
+                <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
+              )}
+              <Input
+                placeholder={f.directoriesForm.searchParties}
+                className="pe-8 ps-9"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label={isUrdu ? "تلاش صاف کریں" : "Clear search"}
+                  className="absolute end-2 top-2.5 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
             <Select
               className="w-44"
               value={filterType}

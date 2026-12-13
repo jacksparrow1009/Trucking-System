@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, Search, X } from "lucide-react";
 import { filterPartiesByQuery } from "@/lib/party-search";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useI18n } from "@/components/i18n-provider";
 import type { Party } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -35,14 +36,74 @@ export function PartyCombobox({
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(query, 500);
   const [highlightIndex, setHighlightIndex] = useState(0);
+  const [remoteParties, setRemoteParties] = useState<Party[]>([]);
+  const [isSearchingDb, setIsSearchingDb] = useState(false);
+  const [pickedCache, setPickedCache] = useState<Party | null>(null);
+  const lastFetchedQueryRef = useRef<string>("");
+
+  const allParties = useMemo(() => {
+    const map = new Map<string, Party>();
+    for (const p of parties) map.set(p.id, p);
+    for (const p of remoteParties) {
+      if (!map.has(p.id)) map.set(p.id, p);
+    }
+    if (pickedCache && !map.has(pickedCache.id)) {
+      map.set(pickedCache.id, pickedCache);
+    }
+    return Array.from(map.values());
+  }, [parties, remoteParties, pickedCache]);
 
   const selectedParty = useMemo(
-    () => parties.find((p) => p.id === value) ?? null,
-    [parties, value]
+    () => allParties.find((p) => p.id === value) ?? null,
+    [allParties, value]
   );
 
-  const filtered = useMemo(() => filterPartiesByQuery(parties, query), [parties, query]);
+  const filtered = useMemo(() => filterPartiesByQuery(allParties, query), [allParties, query]);
+
+  // 500ms debounced live DB lookup (minimum 2 characters) so typing letter-by-letter never spams requests
+  useEffect(() => {
+    const trimmed = debouncedQuery.trim();
+    if (!open || trimmed.length < 2) {
+      setIsSearchingDb(false);
+      return;
+    }
+    if (trimmed === lastFetchedQueryRef.current) {
+      setIsSearchingDb(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsSearchingDb(true);
+
+    (async () => {
+      try {
+        const res = await fetch(`/api/parties?q=${encodeURIComponent(trimmed)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { parties?: Party[] };
+        if (Array.isArray(data.parties)) {
+          lastFetchedQueryRef.current = trimmed;
+          setRemoteParties(data.parties);
+        }
+      } catch (err) {
+        if ((err as Error)?.name !== "AbortError") {
+          // Keep local filtered list
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsSearchingDb(false);
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+      setIsSearchingDb(false);
+    };
+  }, [open, debouncedQuery]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -60,6 +121,7 @@ export function PartyCombobox({
   }, [query, open]);
 
   function selectParty(party: Party) {
+    setPickedCache(party);
     onChange(party.id, party);
     setOpen(false);
     setQuery("");
@@ -95,7 +157,11 @@ export function PartyCombobox({
   return (
     <div ref={containerRef} className="relative">
       <div className="relative flex items-center">
-        <Search className="pointer-events-none absolute start-3 h-4 w-4 text-muted-foreground" />
+        {isSearchingDb ? (
+          <Loader2 className="pointer-events-none absolute start-3 h-4 w-4 animate-spin text-emerald-600" />
+        ) : (
+          <Search className="pointer-events-none absolute start-3 h-4 w-4 text-muted-foreground" />
+        )}
         <input
           ref={inputRef}
           id={id}

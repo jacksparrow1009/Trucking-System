@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Pencil, PlusCircle, Truck as TruckIcon } from "lucide-react";
+import { Loader2, Pencil, PlusCircle, Search, Truck as TruckIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { ArrangementBadge } from "@/components/status-badges";
 import { QuickAddPartyDialog } from "@/components/quick-add-party-dialog";
 import { useI18n } from "@/components/i18n-provider";
+import { shouldQueryDatabaseForText, useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import type { Party, TripArrangement, Truck } from "@/lib/types";
 
 interface TrucksManagerProps {
@@ -29,8 +30,68 @@ export function TrucksManager({
   const router = useRouter();
   const { locale, isUrdu, f } = useI18n();
   const [trucks, setTrucks] = useState<Truck[]>(initialTrucks);
+  const [serverMatches, setServerMatches] = useState<Truck[] | null>(null);
+  const [isSearchingDb, setIsSearchingDb] = useState(false);
   const [parties, setParties] = useState<Party[]>(initialParties);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 500);
+  const hasMountedRef = useRef(false);
+  const hasQueriedDbRef = useRef(false);
+  const lastFetchedKeyRef = useRef<string>("");
+
+  useEffect(() => {
+    const trimmed = debouncedSearch.trim();
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      setIsSearchingDb(false);
+      return;
+    }
+
+    if (!shouldQueryDatabaseForText(trimmed, hasQueriedDbRef.current)) {
+      setIsSearchingDb(false);
+      return;
+    }
+
+    const params = new URLSearchParams();
+    if (trimmed) params.set("q", trimmed);
+
+    const queryKey = params.toString();
+    if (queryKey === lastFetchedKeyRef.current) {
+      setIsSearchingDb(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsSearchingDb(true);
+
+    (async () => {
+      try {
+        const res = await fetch(`/api/trucks?${queryKey}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { trucks?: Truck[] };
+        if (Array.isArray(data.trucks)) {
+          lastFetchedKeyRef.current = queryKey;
+          hasQueriedDbRef.current = true;
+          setServerMatches(data.trucks);
+        }
+      } catch (err) {
+        if ((err as Error)?.name !== "AbortError") {
+          // Keep instant local matches
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsSearchingDb(false);
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+      setIsSearchingDb(false);
+    };
+  }, [debouncedSearch]);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [regNo, setRegNo] = useState("");
@@ -43,7 +104,7 @@ export function TrucksManager({
   const [error, setError] = useState<string | null>(null);
   const [regNoError, setRegNoError] = useState<string | null>(null);
 
-  const partyById = new Map(parties.map((p) => [p.id, p]));
+  const partyById = useMemo(() => new Map(parties.map((p) => [p.id, p])), [parties]);
 
   function resetForm() {
     setEditingId(null);
@@ -118,17 +179,31 @@ export function TrucksManager({
     }
   }
 
-  const filtered = trucks.filter((t) => {
+  const filtered = useMemo(() => {
+    const map = new Map<string, Truck>();
+    if (serverMatches) {
+      for (const tr of serverMatches) map.set(tr.id, tr);
+    }
+    for (const tr of trucks) {
+      if (!map.has(tr.id)) map.set(tr.id, tr);
+    }
     const q = search.trim().toLowerCase();
-    if (!q) return true;
-    const ownerName = t.owner_party_id ? partyById.get(t.owner_party_id)?.name.toLowerCase() ?? "" : "";
-    return (
-      t.registration_no.toLowerCase().includes(q) ||
-      (t.default_driver_name ?? "").toLowerCase().includes(q) ||
-      (t.vehicle_type ?? "").toLowerCase().includes(q) ||
-      ownerName.includes(q)
-    );
-  });
+    return Array.from(map.values())
+      .filter((t) => {
+        if (!q) return true;
+        const ownerName = t.owner_party_id
+          ? partyById.get(t.owner_party_id)?.name.toLowerCase() ?? ""
+          : "";
+        return (
+          t.registration_no.toLowerCase().includes(q) ||
+          (t.default_driver_name ?? "").toLowerCase().includes(q) ||
+          (t.default_driver_phone ?? "").toLowerCase().includes(q) ||
+          (t.vehicle_type ?? "").toLowerCase().includes(q) ||
+          ownerName.includes(q)
+        );
+      })
+      .sort((a, b) => a.registration_no.localeCompare(b.registration_no));
+  }, [trucks, serverMatches, search, partyById]);
 
   return (
     <div className="space-y-6">
@@ -256,12 +331,29 @@ export function TrucksManager({
               {f.directoriesForm.savedTrucksTitle} ({filtered.length})
             </CardTitle>
           </div>
-          <Input
-            placeholder={f.directoriesForm.searchTrucks}
-            className="sm:w-64"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <div className="relative sm:w-64">
+            {isSearchingDb ? (
+              <Loader2 className="pointer-events-none absolute start-3 top-3 h-4 w-4 animate-spin text-emerald-600" />
+            ) : (
+              <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
+            )}
+            <Input
+              placeholder={f.directoriesForm.searchTrucks}
+              className="pe-8 ps-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label={isUrdu ? "تلاش صاف کریں" : "Clear search"}
+                className="absolute end-2 top-2.5 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           {filtered.length === 0 ? (
