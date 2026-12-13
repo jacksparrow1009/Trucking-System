@@ -7,7 +7,6 @@ import {
   ClipboardList,
   MessageCircle,
   PlusCircle,
-  Search,
   Truck,
   Wallet,
 } from "lucide-react";
@@ -26,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip } from "@/components/ui/tooltip";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "@/components/status-badges";
+import { DashboardLiveSearch } from "@/components/dashboard-live-search";
 import type {
   Booking,
   CashbookClosing,
@@ -255,25 +255,38 @@ export default async function MunshiDeskPage() {
         </Link>
       </div>
 
-      {/* Block 2: One Big Simple Search Bar */}
-      <Card className="border-slate-200/90 bg-white">
-        <CardContent className="p-3">
-          <form action="/bilties" method="GET" className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-              <input
-                name="q"
-                type="search"
-                placeholder={t.dashboard.searchPlaceholder}
-                className="flex h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-3 text-base transition-colors placeholder:text-slate-400 focus:bg-white focus-visible:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:text-sm"
-              />
-            </div>
-            <Button type="submit" size="lg">
-              {t.dashboard.searchButton}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      {/* Block 2: One Big Simple Live Search Bar (Instant + Full DB) */}
+      <DashboardLiveSearch
+        initialBilties={bookings.slice(0, 60).map((b) => ({
+          id: b.id,
+          bilty_number: b.bilty_number,
+          booking_date: b.booking_date,
+          origin: b.origin,
+          destination: b.destination,
+          sender_name: partyById.get(b.sender_party_id)?.name ?? "—",
+          receiver_name: partyById.get(b.receiver_party_id)?.name ?? "—",
+          agreed_freight_paisa: b.agreed_freight_paisa,
+          delivery_status: b.delivery_status,
+          truck_number: activeTripByBookingId.get(b.id)?.truck_number ?? null,
+        }))}
+        initialTrips={trips.slice(0, 40).map((tr) => ({
+          id: tr.id,
+          trip_number: tr.trip_number,
+          trip_date: tr.trip_date,
+          truck_number: tr.truck_number,
+          driver_name: tr.driver_name,
+          route_origin: tr.route_origin,
+          route_destination: tr.route_destination,
+          status: tr.status,
+        }))}
+        initialParties={parties.slice(0, 80).map((p) => ({
+          id: p.id,
+          name: p.name,
+          party_type: p.party_type,
+          phone: p.phone,
+          city: p.city,
+        }))}
+      />
 
       {/* Block 3: 3 Plain Everyday Money Numbers (Lena Hai · Dena Hai · Cash in Drawer) */}
       <div className="grid gap-4 md:grid-cols-3">

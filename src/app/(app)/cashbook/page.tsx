@@ -10,9 +10,9 @@ import {
 } from "@/lib/ledger/engine";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CashbookCloseForm } from "@/components/cashbook-close-form";
+import { CashbookDatePicker } from "@/components/cashbook-date-picker";
 import type { CashbookClosing, Party, Payment } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -70,12 +70,7 @@ export default async function CashbookPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <form method="GET" className="flex items-center gap-2">
-            <Input name="date" type="date" defaultValue={targetDate} className="w-40" />
-            <Button type="submit" variant="outline">
-              {t.cashbook.go}
-            </Button>
-          </form>
+          <CashbookDatePicker value={targetDate} />
           <Button asChild>
             <Link href="/payments/new">
               <Banknote className="h-4 w-4" />

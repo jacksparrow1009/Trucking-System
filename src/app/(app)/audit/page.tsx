@@ -2,11 +2,10 @@ import Link from "next/link";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireOrganizationContext } from "@/lib/org-context";
-import { formatDateTimeKarachi } from "@/lib/format";
-import { buildOrganizationAuditTimeline, type AuditCategory } from "@/lib/audit";
-import { Badge } from "@/components/ui/badge";
+import { buildOrganizationAuditTimeline } from "@/lib/audit";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AuditLogClient } from "@/components/audit-log-client";
 import type {
   Booking,
   CashbookClosing,
@@ -105,25 +104,6 @@ export default async function OwnerAuditLogPage({
     closings: (closingsData ?? []) as CashbookClosing[],
   });
 
-  const filtered =
-    activeCategory === "all"
-      ? allEvents
-      : activeCategory === "ops"
-        ? allEvents.filter((e) => e.category === "trip" || e.category === "delivery")
-        : allEvents.filter((e) => e.category === (activeCategory as AuditCategory));
-
-  const tabs = [
-    { id: "all", label: `All (${allEvents.length})` },
-    {
-      id: "correction",
-      label: `Reversals & Cancels (${allEvents.filter((e) => e.category === "correction").length})`,
-    },
-    { id: "payment", label: "Payments" },
-    { id: "bilty", label: ctx.labels.bilties },
-    { id: "ops", label: "Trips & Deliveries" },
-    { id: "cashbook", label: "Cashbook Closings" },
-  ];
-
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -139,82 +119,11 @@ export default async function OwnerAuditLogPage({
         </Button>
       </div>
 
-      {/* Filter Pills */}
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <Button
-            key={t.id}
-            asChild
-            size="sm"
-            variant={activeCategory === t.id ? "default" : "outline"}
-          >
-            <Link href={t.id === "all" ? "/audit" : `/audit?cat=${t.id}`}>{t.label}</Link>
-          </Button>
-        ))}
-      </div>
-
-      <Card>
-        <CardContent className="p-0">
-          {filtered.length === 0 ? (
-            <p className="p-8 text-center text-sm text-muted-foreground">
-              No audit events recorded for this category yet.
-            </p>
-          ) : (
-            <div className="divide-y">
-              {filtered.map((ev) => (
-                <div
-                  key={ev.id}
-                  className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge
-                        variant={
-                          ev.severity === "danger"
-                            ? "destructive"
-                            : ev.severity === "warning"
-                              ? "warning"
-                              : ev.severity === "success"
-                                ? "success"
-                                : "secondary"
-                        }
-                      >
-                        {ev.title}
-                      </Badge>
-                      {ev.href ? (
-                        <Link
-                          href={ev.href}
-                          className="font-mono text-sm font-bold text-primary hover:underline"
-                        >
-                          {ev.reference}
-                        </Link>
-                      ) : (
-                        <span className="font-mono text-sm font-bold">{ev.reference}</span>
-                      )}
-                      {ev.amountLabel && (
-                        <span className="tabular-nums text-xs font-semibold text-foreground">
-                          · {ev.amountLabel}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm text-muted-foreground">{ev.details}</p>
-                  </div>
-
-                  <div className="shrink-0 text-left text-xs text-muted-foreground sm:text-right">
-                    <p className="font-semibold text-foreground">
-                      {ev.actorName}{" "}
-                      <span className="font-normal capitalize text-muted-foreground">
-                        ({ev.actorRole})
-                      </span>
-                    </p>
-                    <p>{formatDateTimeKarachi(ev.timestamp)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <AuditLogClient
+        initialEvents={allEvents}
+        initialCategory={activeCategory}
+        biltiesLabel={ctx.labels.bilties}
+      />
     </div>
   );
 }

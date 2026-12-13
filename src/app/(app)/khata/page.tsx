@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Banknote, MessageCircle } from "lucide-react";
+import { Banknote } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireOrganizationContext } from "@/lib/org-context";
 import { formatPkr, todayKarachiDate } from "@/lib/format";
@@ -10,8 +10,13 @@ import {
 } from "@/lib/ledger/engine";
 import { buildKhataWhatsAppMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { KhataOverviewClient } from "@/components/khata-overview-client";
+import type {
+  KhataCustomerRowDto,
+  KhataDriverAdvanceRowDto,
+  KhataTruckOwnerRowDto,
+} from "@/app/api/khata/route";
 import type {
   Booking,
   Party,
@@ -54,8 +59,9 @@ export default async function PartyKhataOverviewPage() {
   const payments = (paymentsData ?? []) as Payment[];
   const allocations = (allocationsData ?? []) as PaymentAllocation[];
   const expenses = (expensesData ?? []) as TripExpense[];
+  const asOfDate = todayKarachiDate();
 
-  const customerRows = parties
+  const customerRows: KhataCustomerRowDto[] = parties
     .map((party) => ({
       party,
       khata: computePartyKhata({
@@ -73,9 +79,31 @@ export default async function PartyKhataOverviewPage() {
         r.party.party_type === "both" ||
         r.khata.entries.length > 0
     )
-    .sort((a, b) => b.khata.balanceDuePaisa - a.khata.balanceDuePaisa);
+    .sort((a, b) => b.khata.balanceDuePaisa - a.khata.balanceDuePaisa)
+    .map(({ party, khata }) => ({
+      party_id: party.id,
+      party_name: party.name,
+      party_city: party.city,
+      party_phone: party.phone,
+      total_billed_paisa: khata.totalBilledPaisa,
+      total_received_paisa: khata.totalReceivedPaisa,
+      unallocated_on_account_paisa: khata.unallocatedOnAccountPaisa,
+      balance_due_paisa: khata.balanceDuePaisa,
+      whatsapp_url: buildWhatsAppUrl(
+        buildKhataWhatsAppMessage({
+          organizationName: ctx.organization.name,
+          organizationPhone: ctx.organization.phone,
+          partyName: party.name,
+          asOfDate,
+          totalBilledPaisa: khata.totalBilledPaisa,
+          totalReceivedPaisa: khata.totalReceivedPaisa,
+          balanceDuePaisa: khata.balanceDuePaisa,
+        }),
+        party.phone
+      ),
+    }));
 
-  const truckOwnerRows = parties
+  const truckOwnerRows: KhataTruckOwnerRowDto[] = parties
     .map((party) => ({
       party,
       dues: computeTruckOwnerDues({
@@ -90,9 +118,18 @@ export default async function PartyKhataOverviewPage() {
         r.party.party_type === "both" ||
         r.dues.entries.length > 0
     )
-    .sort((a, b) => b.dues.balanceDuePaisa - a.dues.balanceDuePaisa);
+    .sort((a, b) => b.dues.balanceDuePaisa - a.dues.balanceDuePaisa)
+    .map(({ party, dues }) => ({
+      party_id: party.id,
+      party_name: party.name,
+      party_phone: party.phone,
+      party_city: party.city,
+      total_agreed_hire_paisa: dues.totalAgreedHirePaisa,
+      total_paid_paisa: dues.totalPaidPaisa,
+      balance_due_paisa: dues.balanceDuePaisa,
+    }));
 
-  const ownedTripsWithAdvances = trips
+  const driverAdvanceRows: KhataDriverAdvanceRowDto[] = trips
     .filter((t) => t.arrangement === "owned" && t.status !== "cancelled")
     .map((trip) => ({
       trip,
@@ -106,18 +143,28 @@ export default async function PartyKhataOverviewPage() {
       (x) =>
         x.settlement.driverAdvancesIssuedPaisa > 0 ||
         x.settlement.totalOperatingExpensesPaisa > 0
-    );
+    )
+    .map(({ trip, settlement }) => ({
+      trip_id: trip.id,
+      trip_number: trip.trip_number,
+      truck_number: trip.truck_number,
+      driver_name: trip.driver_name,
+      driver_advances_issued_paisa: settlement.driverAdvancesIssuedPaisa,
+      expenses_from_advance_paisa: settlement.expensesFromAdvancePaisa,
+      driver_cash_returned_paisa: settlement.driverCashReturnedPaisa,
+      driver_advance_outstanding_paisa: settlement.driverAdvanceOutstandingPaisa,
+    }));
 
   const totalCustomerOwed = customerRows.reduce(
-    (s, r) => s + Math.max(0, r.khata.balanceDuePaisa),
+    (s, r) => s + Math.max(0, r.balance_due_paisa),
     0
   );
   const totalTruckOwnerDue = truckOwnerRows.reduce(
-    (s, r) => s + Math.max(0, r.dues.balanceDuePaisa),
+    (s, r) => s + Math.max(0, r.balance_due_paisa),
     0
   );
-  const totalDriverAdvancesOut = ownedTripsWithAdvances.reduce(
-    (s, x) => s + Math.max(0, x.settlement.driverAdvanceOutstandingPaisa),
+  const totalDriverAdvancesOut = driverAdvanceRows.reduce(
+    (s, x) => s + Math.max(0, x.driver_advance_outstanding_paisa),
     0
   );
 
@@ -175,246 +222,11 @@ export default async function PartyKhataOverviewPage() {
         </Card>
       </div>
 
-      {/* 1. Customer Khata Table */}
-      <Card className="overflow-hidden">
-        <CardHeader className="border-b border-slate-100 pb-4">
-          <CardTitle>{t.khata.customerKhataTitle}</CardTitle>
-          <CardDescription>{t.khata.customerKhataDesc}</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          {customerRows.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">{t.dashboard.noOutstandingDues}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="table-header-slate">
-                  <tr>
-                    <th className="px-4 py-3 text-left">{t.nav.parties}</th>
-                    <th className="px-4 py-3 text-right">{t.khata.totalBilled}</th>
-                    <th className="px-4 py-3 text-right">{t.khata.received}</th>
-                    <th className="px-4 py-3 text-right">{t.khata.onAccount}</th>
-                    <th className="px-4 py-3 text-right">{t.khata.balanceOwed}</th>
-                    <th className="px-4 py-3 text-right">{t.common.actions}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {customerRows.map(({ party, khata }) => {
-                    const waUrl = buildWhatsAppUrl(
-                      buildKhataWhatsAppMessage({
-                        organizationName: ctx.organization.name,
-                        organizationPhone: ctx.organization.phone,
-                        partyName: party.name,
-                        asOfDate: todayKarachiDate(),
-                        totalBilledPaisa: khata.totalBilledPaisa,
-                        totalReceivedPaisa: khata.totalReceivedPaisa,
-                        balanceDuePaisa: khata.balanceDuePaisa,
-                      }),
-                      party.phone
-                    );
-                    return (
-                      <tr key={party.id} className="hover:bg-muted/30">
-                        <td className="px-4 py-3">
-                          <Link
-                            href={`/khata/${party.id}`}
-                            className="font-semibold text-primary hover:underline"
-                          >
-                            {party.name}
-                          </Link>
-                          {party.city && (
-                            <div className="text-xs text-muted-foreground">{party.city}</div>
-                          )}
-                        </td>
-                        <td className="tabular-nums px-4 py-3 text-end">
-                          {formatPkr(khata.totalBilledPaisa)}
-                        </td>
-                        <td className="tabular-nums px-4 py-3 text-end text-emerald-700">
-                          {formatPkr(khata.totalReceivedPaisa)}
-                        </td>
-                        <td className="tabular-nums px-4 py-3 text-end text-muted-foreground">
-                          {formatPkr(khata.unallocatedOnAccountPaisa)}
-                        </td>
-                        <td className="tabular-nums px-4 py-3 text-end font-bold">
-                          <span
-                            className={
-                              khata.balanceDuePaisa > 0
-                                ? "text-amber-700"
-                                : khata.balanceDuePaisa < 0
-                                  ? "text-emerald-700"
-                                  : "text-foreground"
-                            }
-                          >
-                            {formatPkr(khata.balanceDuePaisa)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-end">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Tooltip
-                              content={
-                                ctx.locale === "ur"
-                                  ? "واٹس ایپ پر کھاتہ بقایا بھیجیں"
-                                  : "Send Khata reminder on WhatsApp"
-                              }
-                            >
-                              <Button
-                                asChild
-                                size="icon"
-                                variant="outline"
-                                aria-label="WhatsApp Khata reminder"
-                                className="h-8 w-8 border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-                              >
-                                <a href={waUrl} target="_blank" rel="noopener noreferrer">
-                                  <MessageCircle className="h-4 w-4" />
-                                </a>
-                              </Button>
-                            </Tooltip>
-                            {khata.balanceDuePaisa > 0 && (
-                              <Button asChild size="sm">
-                                <Link
-                                  href={`/payments/new?purpose=customer_freight&party_id=${party.id}`}
-                                >
-                                  {ctx.locale === "ur" ? "وصولی" : "Collect"}
-                                </Link>
-                              </Button>
-                            )}
-                            <Button asChild size="sm" variant="outline">
-                              <Link href={`/khata/${party.id}`}>{t.common.viewStatement}</Link>
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 2. Truck Owner Dues (Strictly Separate) */}
-      <Card className="overflow-hidden">
-        <CardHeader className="border-b border-slate-100 pb-4">
-          <CardTitle>{t.khata.truckOwnerDuesTitle}</CardTitle>
-          <CardDescription>{t.khata.truckOwnerDuesDesc}</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          {truckOwnerRows.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">—</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="table-header-slate">
-                  <tr>
-                    <th className="px-4 py-3 text-left">{t.dashboard.truckOwnerDues}</th>
-                    <th className="px-4 py-3 text-right">{t.khata.agreedHire}</th>
-                    <th className="px-4 py-3 text-right">{t.khata.paid}</th>
-                    <th className="px-4 py-3 text-right">{t.khata.balanceDueMalik}</th>
-                    <th className="px-4 py-3 text-right">{t.common.actions}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {truckOwnerRows.map(({ party, dues }) => (
-                    <tr key={party.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/khata/${party.id}`}
-                          className="font-semibold text-primary hover:underline"
-                        >
-                          {party.name}
-                        </Link>
-                        {party.phone && (
-                          <div className="text-xs text-muted-foreground">{party.phone}</div>
-                        )}
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-end">
-                        {formatPkr(dues.totalAgreedHirePaisa)}
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-end text-emerald-700">
-                        {formatPkr(dues.totalPaidPaisa)}
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-end font-bold text-sky-800">
-                        {formatPkr(dues.balanceDuePaisa)}
-                      </td>
-                      <td className="px-4 py-3 text-end">
-                        <div className="flex justify-end gap-2">
-                          <Button asChild size="sm" variant="outline">
-                            <Link href={`/khata/${party.id}`}>{t.common.viewStatement}</Link>
-                          </Button>
-                          {dues.balanceDuePaisa > 0 && (
-                            <Button asChild size="sm">
-                              <Link
-                                href={`/payments/new?purpose=truck_hire_payment&party_id=${party.id}`}
-                              >
-                                {t.khata.payMalik}
-                              </Link>
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 3. Owned Truck Driver Advances */}
-      {ownedTripsWithAdvances.length > 0 && (
-        <Card className="overflow-hidden">
-          <CardHeader className="border-b border-slate-100 pb-4">
-            <CardTitle>Driver Cash Advances (Owned Gaaris)</CardTitle>
-            <CardDescription>
-              Driver advances stay outstanding until supported trip expenses and returned cash settle them.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="table-header-slate">
-                  <tr>
-                    <th className="px-4 py-3">Trip / Gaari / Driver</th>
-                    <th className="px-4 py-3 text-right">Advance Issued</th>
-                    <th className="px-4 py-3 text-right">Settled via Expenses</th>
-                    <th className="px-4 py-3 text-right">Cash Returned</th>
-                    <th className="px-4 py-3 text-right">Advance Outstanding</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {ownedTripsWithAdvances.map(({ trip, settlement }) => (
-                    <tr key={trip.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/trips/${trip.id}`}
-                          className="font-semibold text-primary hover:underline"
-                        >
-                          {trip.trip_number} · {trip.truck_number}
-                        </Link>
-                        <div className="text-xs text-muted-foreground">
-                          Driver: {trip.driver_name}
-                        </div>
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-right">
-                        {formatPkr(settlement.driverAdvancesIssuedPaisa)}
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-right">
-                        {formatPkr(settlement.expensesFromAdvancePaisa)}
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-right">
-                        {formatPkr(settlement.driverCashReturnedPaisa)}
-                      </td>
-                      <td className="tabular-nums px-4 py-3 text-right font-bold">
-                        {formatPkr(settlement.driverAdvanceOutstandingPaisa)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <KhataOverviewClient
+        initialCustomerRows={customerRows}
+        initialTruckOwnerRows={truckOwnerRows}
+        initialDriverAdvanceRows={driverAdvanceRows}
+      />
     </div>
   );
 }
